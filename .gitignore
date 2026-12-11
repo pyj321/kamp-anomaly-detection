@@ -1,0 +1,22 @@
+# 데이터·결과물 — 원본 데이터는 절대 올리지 않는다
+data/raw/*
+!data/raw/.gitkeep
+data/interim/*
+!data/interim/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+models/*
+!models/.gitkeep
+results/*
+!results/.gitkeep
+mlruns/
+
+# 환경
+.venv/
+.env
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+.DS_Store
+CLAUDE.md

@@ -1,0 +1,233 @@
+"""실험 한 번: 분할 → 정규화 → 윈도 → 모델 → 임계값 → 평가 → 저장.
+
+    python scripts/run_experiment.py --model iforest          기준 모델
+    python scripts/run_experiment.py --model ae               오토인코더
+    python scripts/run_experiment.py --model ae --clean       품질 처리 규칙(cleaning.py) 적용 후
+
+split·windows·dataset·baseline·model·train·evaluate를 이어 붙여 끝까지 돈다.
+결과: results/run_<태그>/ (metrics.json, scores_test.parquet, config.yaml), results/runs.csv (실험 비교표)
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from datetime import datetime
+
+import numpy as np
+import pandas as pd
+import yaml
+
+from kamp_ad import evaluate, split, windows
+from kamp_ad.config import (
+    MODELS_DIR,
+    READINGS_PARQUET,
+    RESULTS_DIR,
+    ROOT,
+    get_device,
+    load_config,
+    sensor_columns,
+    set_seed,
+)
+
+
+def prepare(cfg: dict, use_clean: bool) -> tuple[pd.DataFrame, list[str]]:
+    df = pd.read_parquet(READINGS_PARQUET)
+    cols = sensor_columns(df, cfg)
+    if use_clean:
+        from kamp_ad.cleaning import apply_cleaning
+
+        df = apply_cleaning(df, cfg, cols)
+        cols = sensor_columns(df, cfg)  # 처리 규칙이 컬럼을 뺐을 수 있다
+    else:
+        # 최소 처리: 결측만 앞뒤 값으로 메운다. 품질 문제를 제대로 다루는 건 --clean.
+        df[cols] = df[cols].ffill().bfill()
+    return df, cols
+
+
+def split_by_date(df: pd.DataFrame, date_col: str, ratios: tuple[float, float, float]):
+    """날짜(하루) 단위로 split.time_ordered_split을 적용 → 로트가 날짜 경계에서 잘리지 않는다.
+
+    하루 1행짜리 표를 만들어 날짜 경계만 구하고, 그 경계로 원본 df를 거른다.
+    분할 비율·정렬 규칙 자체는 전부 split.py에 있다.
+    """
+    day = pd.to_datetime(df[date_col]).dt.normalize()
+    days = pd.DataFrame({date_col: day.unique()})
+    tr_d, va_d, te_d = split.time_ordered_split(days, date_col, ratios)
+    tr_set, va_set, te_set = (set(d[date_col]) for d in (tr_d, va_d, te_d))
+    return df[day.isin(tr_set)], df[day.isin(va_set)], df[day.isin(te_set)]
+
+
+def to_windows(part: pd.DataFrame, cols: list[str], mean, std, ds: dict, exp: dict):
+    """로트(group_cols)별로 윈도를 만든다. 로트 경계를 넘어 윈도가 섞이지 않게 그룹 안에서만 자른다.
+
+    반환: X, y, end_times, keys(로트를 식별하는 group_cols 값 튜플 — 로트 단위 평가·오류 분석용)
+    """
+    group_cols, time_col, label_col = ds["group_cols"], ds["time_col"], ds.get("label_col")
+    Xs, ys, ends, keys = [], [], [], []
+    for key, g in part.sort_values(time_col).groupby(group_cols, sort=False):
+        values = split.apply_scaler(g[cols].to_numpy(dtype=float), mean, std)
+        labels = (g[label_col].to_numpy() != ds["normal_label"]).astype(int) if label_col else None
+        X, y = windows.make_windows(values, exp["window"], exp["stride"], labels)
+        if len(X) == 0:
+            continue
+        Xs.append(X)
+        ys.append(y if y is not None else np.zeros(len(X), dtype=int))
+        ends.append(g[time_col].to_numpy()[exp["window"] - 1 :: exp["stride"]][: len(X)])
+        keys.extend([key] * len(X))
+    n_feat = len(cols)
+    if not Xs:
+        return (np.zeros((0, exp["window"], n_feat)), None if label_col is None else np.zeros(0, dtype=int),
+                np.zeros(0), [])
+    X = np.concatenate(Xs)
+    y = np.concatenate(ys) if label_col else None
+    end_times = np.concatenate(ends)
+    return X, y, end_times, keys
+
+
+def aggregate_to_lot(scores: np.ndarray, y, end_times: np.ndarray, keys: list[tuple]):
+    """같은 로트(키)의 윈도가 여럿이면 점수는 최댓값, 라벨은 하나라도 1이면 1로 모은다 (평가 = 로트 단위, D-004).
+
+    window == stride == 로트 길이면 로트당 윈도가 1개라 이 함수는 사실상 통과만 시키지만,
+    나중에 window를 줄여도(로트당 윈도 여러 개) 평가 단위가 로트로 유지되게 한다.
+    """
+    df = pd.DataFrame({"key": keys, "score": scores, "end_time": end_times})
+    agg = {"score": "max", "end_time": "max"}
+    if y is not None:
+        df["y"] = y
+        agg["y"] = "max"
+    g = df.groupby("key", sort=False).agg(agg).reset_index()
+    y_out = g["y"].to_numpy() if y is not None else None
+    return g["score"].to_numpy(), y_out, g["end_time"].to_numpy(), g["key"].tolist()
+
+
+def score_iforest(X_tr, X_va, X_te, exp):
+    from kamp_ad import baseline
+
+    model = baseline.fit_isolation_forest(baseline.flatten_windows(X_tr), seed=exp["seed"])
+    s_va = baseline.isolation_forest_scores(model, baseline.flatten_windows(X_va))
+    s_te = baseline.isolation_forest_scores(model, baseline.flatten_windows(X_te))
+    return s_va, s_te, {}
+
+
+def score_autoencoder(X_tr, X_va, X_te, exp, n_features: int, tag: str):
+    from torch.utils.data import DataLoader
+
+    from kamp_ad.dataset import WindowDataset
+    from kamp_ad.model import DenseAutoencoder
+    from kamp_ad.train import train_autoencoder
+
+    ae = exp["autoencoder"]
+    device = get_device(exp.get("device", "auto"))
+    model = DenseAutoencoder(window=exp["window"], n_features=n_features, hidden=ae["hidden"], latent=ae["latent"])
+    # 조기 종료용 손실은 학습 구간 끝 10%(정상 윈도)로 본다. 검증 구간 라벨은 임계값에만 쓴다.
+    n_stop = max(1, int(len(X_tr) * 0.1))
+    fit_loader = DataLoader(WindowDataset(X_tr[:-n_stop]), batch_size=ae["batch_size"], shuffle=True)
+    stop_loader = DataLoader(WindowDataset(X_tr[-n_stop:]), batch_size=ae["batch_size"])
+    MODELS_DIR.mkdir(parents=True, exist_ok=True)
+    history = train_autoencoder(
+        model, fit_loader, stop_loader,
+        epochs=ae["epochs"], lr=ae["lr"], patience=ae["patience"], device=device,
+        save_path=MODELS_DIR / f"{tag}.pt",
+    )
+
+    def loader(X):
+        return DataLoader(WindowDataset(X), batch_size=256)
+
+    s_va = evaluate.reconstruction_errors(model, loader(X_va), device)
+    s_te = evaluate.reconstruction_errors(model, loader(X_te), device)
+    return s_va, s_te, {"history": history, "device": device}
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--model", choices=["iforest", "ae"], required=True)
+    parser.add_argument("--clean", action="store_true", help="cleaning.apply_cleaning 적용")
+    args = parser.parse_args()
+
+    cfg = load_config()
+    ds, exp = cfg["dataset"], cfg["experiment"]
+    if not ds.get("time_col"):
+        raise SystemExit("configs/dataset.yaml의 time_col을 먼저 채우세요 (docs/00_data_check.md)")
+    set_seed(exp["seed"])
+    tag = f"{args.model}{'_clean' if args.clean else ''}_{datetime.now():%m%d_%H%M%S}"
+
+    # 1) 데이터 준비 → 2) 날짜 단위 시간순 분할(로트가 경계에서 안 잘리게) → 3) 학습 구간 통계로 정규화
+    df, cols = prepare(cfg, args.clean)
+    r = exp["split"]
+    ratios = (r["train"], r["val"], r["test"])
+    if exp.get("split_unit") == "date":
+        train_df, val_df, test_df = split_by_date(df, ds["group_cols"][0], ratios)
+    else:
+        train_df, val_df, test_df = split.time_ordered_split(df, ds["time_col"], ratios)
+    mean, std = split.fit_scaler(train_df[cols].to_numpy(dtype=float))
+
+    # 4) 로트별 윈도 → 학습은 정상 윈도만 (윈도를 먼저 만든 뒤 고른다)
+    X_tr, y_tr, _, _ = to_windows(train_df, cols, mean, std, ds, exp)
+    X_va, y_va, t_va, k_va = to_windows(val_df, cols, mean, std, ds, exp)
+    X_te, y_te, t_te, k_te = to_windows(test_df, cols, mean, std, ds, exp)
+    if y_tr is not None:
+        X_tr = X_tr[y_tr == 0]
+    print(f"센서 {len(cols)}개 · 로트 수 — 학습(정상) {len(X_tr):,} / 검증 {len(X_va):,} / 시험 {len(X_te):,}")
+    if y_va is not None:
+        print(f"이상 로트 — 검증 {int(y_va.sum()):,} / 시험 {int(y_te.sum()):,}")
+        if y_va.sum() == 0 or y_te.sum() == 0:
+            print("[주의] 검증 또는 시험 구간에 이상이 없음 → 분할 비율 조정 필요 (docs/02_method_notes.md 1절)")
+
+    # 5) 모델 학습·점수 (윈도 단위)
+    if args.model == "iforest":
+        s_va, s_te, extra = score_iforest(X_tr, X_va, X_te, exp)
+    else:
+        s_va, s_te, extra = score_autoencoder(X_tr, X_va, X_te, exp, len(cols), tag)
+
+    # 5b) 로트 단위로 모은다 (평가 단위 = 로트, D-004). window==stride==로트 길이면 1:1이라 영향 없음.
+    if exp.get("eval_unit") == "lot":
+        s_va, y_va, _, k_va = aggregate_to_lot(s_va, y_va, t_va, k_va)
+        s_te, y_te, t_te, k_te = aggregate_to_lot(s_te, y_te, t_te, k_te)
+
+    # 6) 임계값은 검증 구간에서
+    th_cfg = exp["threshold"]
+    if th_cfg["method"] == "f1" and y_va is not None:
+        threshold = evaluate.choose_threshold(s_va, method="f1", val_labels=y_va)
+    else:
+        normal_va = s_va[y_va == 0] if y_va is not None else s_va
+        threshold = evaluate.choose_threshold(normal_va, method="quantile", q=th_cfg["q"])
+
+    # 7) 평가 — 시험 구간은 여기서 한 번만
+    metrics: dict = {"tag": tag, "model": args.model, "clean": args.clean, "sensor_cols": cols,
+                     "threshold": float(threshold)}
+    if y_va is not None:
+        metrics["val"] = evaluate.compute_metrics(y_va, s_va, threshold)
+        metrics["test"] = evaluate.compute_metrics(y_te, s_te, threshold)
+    metrics.update(extra)
+
+    # 8) 저장
+    out = RESULTS_DIR / f"run_{tag}"
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "metrics.json").write_text(json.dumps(metrics, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
+    (out / "config.yaml").write_text(yaml.safe_dump(cfg, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    lot_cols = {f"lot_{c}": [k[i] for k in k_te] for i, c in enumerate(ds["group_cols"])}
+    pd.DataFrame(
+        {
+            "end_time": t_te,
+            **lot_cols,
+            "score": s_te,
+            "label": y_te if y_te is not None else np.nan,
+            "pred": (s_te >= threshold).astype(int),
+            "threshold": float(threshold),
+        }
+    ).to_parquet(out / "scores_test.parquet", index=False)
+
+    row = {"tag": tag, "model": args.model, "clean": args.clean, "window": exp["window"],
+           "stride": exp["stride"], "threshold": float(threshold)}
+    for part in ("val", "test"):
+        for key in ("pr_auc", "f1", "precision", "recall"):
+            row[f"{part}_{key}"] = metrics.get(part, {}).get(key)
+    runs = RESULTS_DIR / "runs.csv"
+    pd.DataFrame([row]).to_csv(runs, mode="a", header=not runs.exists(), index=False)
+
+    print(json.dumps({k: metrics.get(k) for k in ("threshold", "val", "test")}, ensure_ascii=False, indent=2, default=str))
+    print(f"저장: {out.relative_to(ROOT)}")
+
+
+if __name__ == "__main__":
+    main()

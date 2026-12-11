@@ -1,0 +1,28 @@
+"""evaluate.py 완료 기준 (reconstruction_errors는 test_train.py에서)"""
+import numpy as np
+import pytest
+
+from kamp_ad.evaluate import choose_threshold, compute_metrics
+
+
+def test_metrics_perfect_separation():
+    y = np.array([0, 0, 0, 1, 1])
+    s = np.array([0.1, 0.2, 0.3, 0.9, 0.8])
+    m = compute_metrics(y, s, threshold=0.5)
+    for key in ("precision", "recall", "f1", "pr_auc", "roc_auc", "n_pred_anomaly"):
+        assert key in m
+    assert m["f1"] == pytest.approx(1.0)
+    assert m["pr_auc"] == pytest.approx(1.0)
+    assert m["n_pred_anomaly"] == 2
+
+
+def test_quantile_threshold_matches_numpy():
+    s = np.linspace(0, 1, 101)
+    assert choose_threshold(s, method="quantile", q=0.95) == pytest.approx(np.quantile(s, 0.95))
+
+
+def test_f1_threshold_uses_validation_labels():
+    s = np.array([0.1, 0.2, 0.3, 0.7, 0.8])
+    y = np.array([0, 0, 0, 1, 1])
+    th = choose_threshold(s, method="f1", val_labels=y)
+    assert 0.3 < th <= 0.7  # 점수 >= 임계값이면 이상

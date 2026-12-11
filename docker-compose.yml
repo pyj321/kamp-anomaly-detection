@@ -1,0 +1,19 @@
+services:
+  db:
+    image: postgres:16
+    container_name: kamp-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-kamp}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-kamp}
+      POSTGRES_DB: ${POSTGRES_DB:-kamp}
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"   # 맥에 이미 PostgreSQL이 있으면 5432와 겹치지 않게 5433
+    volumes:
+      - kamp_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-kamp} -d ${POSTGRES_DB:-kamp}"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  kamp_pg:

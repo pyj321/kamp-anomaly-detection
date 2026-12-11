@@ -1,0 +1,47 @@
+# 데이터 확인(docs/00_data_check.md, 12/10) 결과로 채움. 결정 근거는 docs/decisions.md D-004~D-006.
+# 컬럼 이름은 data/interim/column_map.csv의 normalized 이름 (make inspect에도 나온다).
+
+dataset:
+  name: kamp_equipment_early_warning
+  raw_glob: "data/raw/sensor_5process/kemp-abh-sensor-*.csv"  # 라벨 파일(error_lot_list.csv)은 labels로 따로 읽음
+  encoding: auto                        # auto | utf-8-sig | cp949 (실제: utf-8-sig, BOM 있음)
+  table: raw.sensor_readings            # PostgreSQL 적재 대상 (스키마.테이블)
+  rename: {}                            # 원래 컬럼명이 이미 ASCII라 snake_case 변환만으로 충분
+                                        # Index→index, Process→process, Time→time, Temp→temp, Current→current, Date→date
+  datetime:                             # Date("2021-09-10") + Time("오후 4:26:43.0", 날짜 없음) → measured_at
+    date_col: date
+    ampm_time_col: time
+    out_col: measured_at
+  labels:                               # error_lot_list.csv: 첫 컬럼=날짜, 나머지 컬럼=이상 로트 번호(와이드, 빈칸 많음)
+    path: "data/raw/labels/error_lot_list.csv"
+    date_col: date
+    lot_col: process
+    out_col: label
+  time_col: measured_at
+  label_col: label
+  normal_label: 0                       # 정상을 뜻하는 값
+  sensor_cols: [temp, current]          # 비워 두면 index·process까지 숫자형이라 섞여 들어감 → 명시
+  group_cols: [date, process]           # 로트 = (날짜, Process) 조합. 평가·윈도 단위
+
+quality:
+  stuck_min_run: 30                     # 같은 값이 이만큼(행) 이어지면 고착 의심
+  gap_factor: 3                         # 측정 간격 중앙값(5초)의 몇 배를 넘으면 시간 누락으로 볼지
+
+experiment:
+  seed: 42
+  device: auto                          # auto | mps | cpu
+  split: {train: 0.6, val: 0.2, test: 0.2}
+  split_unit: date                      # date 단위로 나눠 로트가 분할 경계에서 잘리지 않게 함 (D-004)
+  eval_unit: lot                        # 평가는 로트 단위 — 로트 안 윈도가 여럿이면 점수는 최댓값, 라벨은 하나라도 1이면 1
+  window: 36                            # 로트 1개 = 36행(5초 간격 × 180초) (D-005)
+  stride: 36                            # window와 같게 → 로트 경계와 윈도 경계를 일치시킴 (로트:윈도 = 1:1)
+  threshold:
+    method: quantile                    # quantile | f1
+    q: 0.99
+  autoencoder:
+    hidden: 128
+    latent: 16
+    epochs: 50
+    lr: 0.001
+    batch_size: 128
+    patience: 5
