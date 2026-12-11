@@ -36,3 +36,8 @@
 - 한 일: rule→rule_temp/rule_current로 분리(전류 규칙 추가, direction 지원). separation_margin(표준화 분리 여유) 추가, 기존 500배/비율 해석을 D-010~D-012로 정정·보완(가설 포함). fit_models()로 4개 모델 공용 학습 묶음 추가(스트레스 테스트·추론 경로가 재사용)
 - 막힌 것: 없음
 - 다음: 2단계 A(스트레스 테스트)·B(추론 경로)·C(경고 설명)
+
+## 2단계 A — 합성 이상 스트레스 테스트
+- 한 일: `kamp_ad/stress.py`(순수 주입 함수 7개, 테스트 포함) + `scripts/stress_test.py` 작성. 유형 ①~⑥ × 크기별로 rule_temp/rule_current/iforest/ae 탐지율 비교. 핵심 발견: ①온도 레벨 상승은 rule_temp가 가장 민감(+1℃에서 이미 50%+), ②순간 튐은 전부 극단값(4지점×10℃) 아니면 못 잡음, ④기울기만 바꾸면(평균 유지) 전부 못 잡음(완전 평탄화해도 iforest 32%·ae 19%뿐), ⑥실제 이상의 약한 버전은 세 모델(rule_temp/rule_current/iforest)이 α=0.05에서 이미 50% 돌파, ae만 α=0.1 필요. ⑤ quality.py는 결측(5%+)은 잡지만 고착(최대 12행)은 stuck_min_run=30 기준 때문에 못 잡음. cleaning은 결측만 고쳐주고(score 0→일부 탐지), 고착은 영향 없음(ffill/bfill 대상이 아님)
+- 막힌 것: 없음
+- 다음: 2단계 B(추론 경로)
