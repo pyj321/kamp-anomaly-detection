@@ -1,6 +1,6 @@
 PY ?= python
 
-.PHONY: help setup db-up db-down schema inspect load load-nodb quality test rule-temp rule-current baseline train compare-clean stress app
+.PHONY: help setup db-up db-down schema inspect load load-nodb quality test rule-temp rule-current baseline train compare-clean stress score replay app
 
 help:
 	@echo "setup         가상환경 + 패키지 설치"
@@ -16,6 +16,8 @@ help:
 	@echo "train         오토인코더 실험"
 	@echo "compare-clean 품질 처리 규칙 적용 후 오토인코더 실험"
 	@echo "stress        합성 이상 스트레스 테스트 (유형×크기×모델 탐지율)"
+	@echo "score         하루치 점수 매기기 (DAY=2021-10-27)"
+	@echo "replay        시험 구간 날짜를 하루씩 재생 (경보 수·정상 점수 드리프트)"
 	@echo "app           결과 화면 (Streamlit)"
 
 setup:
@@ -62,6 +64,12 @@ compare-clean:
 
 stress:
 	$(PY) scripts/stress_test.py
+
+score:
+	$(PY) scripts/score_day.py --day $(DAY)
+
+replay:
+	$(PY) scripts/score_day.py --replay
 
 app:
 	streamlit run app/streamlit_app.py

@@ -116,6 +116,7 @@ RULE_SPECS: dict[str, tuple[str, float]] = {
     "rule_temp": ("temp", 1.0),
     "rule_current": ("current", -1.0),
 }
+MODELS: list[str] = ["rule_temp", "rule_current", "iforest", "ae"]
 
 
 def score_rule(variant: str, X_va, X_te, cols, exp):
@@ -228,6 +229,62 @@ def fit_models(cfg: dict, use_clean: bool = False) -> dict:
         "thresholds": thresholds, "score_all": score_all,
         "train_df": train_df, "val_df": val_df, "test_df": test_df,
         "X_te": X_te, "y_te": y_te, "t_te": t_te, "k_te": k_te,
+    }
+
+
+def save_bundle(bundle: dict, cfg: dict, tag: str) -> Path:
+    """fit_models()의 산출물(모델·정규화 평균/표준편차·임계값·설정)을 models/<tag>/에 함께 저장한다."""
+    import joblib
+    import torch
+
+    out = MODELS_DIR / tag
+    out.mkdir(parents=True, exist_ok=True)
+    joblib.dump(bundle["iforest_model"], out / "iforest.joblib")
+    torch.save(bundle["ae_model"].state_dict(), out / "ae.pt")
+    np.savez(out / "scaler.npz", mean=bundle["mean"], std=bundle["std"])
+    (out / "thresholds.json").write_text(json.dumps(bundle["thresholds"], indent=2), encoding="utf-8")
+    (out / "cols.json").write_text(json.dumps(bundle["cols"], ensure_ascii=False), encoding="utf-8")
+    ae_cfg = bundle["exp"]["autoencoder"]
+    meta = {"window": bundle["exp"]["window"], "hidden": ae_cfg["hidden"], "latent": ae_cfg["latent"]}
+    (out / "meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+    (out / "config.yaml").write_text(yaml.safe_dump(cfg, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    return out
+
+
+def load_bundle(tag: str) -> dict:
+    """save_bundle()로 저장한 산출물을 불러와 score_all(X)를 쓸 수 있는 묶음으로 되돌린다."""
+    import joblib
+    import torch
+    from torch.utils.data import DataLoader
+
+    from kamp_ad import baseline
+    from kamp_ad.dataset import WindowDataset
+    from kamp_ad.model import DenseAutoencoder
+
+    folder = MODELS_DIR / tag
+    cols = json.loads((folder / "cols.json").read_text(encoding="utf-8"))
+    thresholds = json.loads((folder / "thresholds.json").read_text(encoding="utf-8"))
+    meta = json.loads((folder / "meta.json").read_text(encoding="utf-8"))
+    npz = np.load(folder / "scaler.npz")
+    mean, std = npz["mean"], npz["std"]
+    iforest_model = joblib.load(folder / "iforest.joblib")
+    ae_model = DenseAutoencoder(window=meta["window"], n_features=len(cols), hidden=meta["hidden"], latent=meta["latent"])
+    ae_model.load_state_dict(torch.load(folder / "ae.pt", map_location="cpu"))
+    ae_model.eval()
+    device = "cpu"
+
+    def score_all(X: np.ndarray) -> dict[str, np.ndarray]:
+        out = {}
+        for variant, (feature, direction) in RULE_SPECS.items():
+            out[variant] = baseline.rule_scores(X, cols.index(feature), direction)
+        out["iforest"] = baseline.isolation_forest_scores(iforest_model, baseline.flatten_windows(X))
+        loader = DataLoader(WindowDataset(X), batch_size=256)
+        out["ae"] = evaluate.reconstruction_errors(ae_model, loader, device)
+        return out
+
+    return {
+        "cols": cols, "mean": mean, "std": std, "thresholds": thresholds,
+        "iforest_model": iforest_model, "ae_model": ae_model, "device": device, "score_all": score_all,
     }
 
 

@@ -41,3 +41,8 @@
 - 한 일: `kamp_ad/stress.py`(순수 주입 함수 7개, 테스트 포함) + `scripts/stress_test.py` 작성. 유형 ①~⑥ × 크기별로 rule_temp/rule_current/iforest/ae 탐지율 비교. 핵심 발견: ①온도 레벨 상승은 rule_temp가 가장 민감(+1℃에서 이미 50%+), ②순간 튐은 전부 극단값(4지점×10℃) 아니면 못 잡음, ④기울기만 바꾸면(평균 유지) 전부 못 잡음(완전 평탄화해도 iforest 32%·ae 19%뿐), ⑥실제 이상의 약한 버전은 세 모델(rule_temp/rule_current/iforest)이 α=0.05에서 이미 50% 돌파, ae만 α=0.1 필요. ⑤ quality.py는 결측(5%+)은 잡지만 고착(최대 12행)은 stuck_min_run=30 기준 때문에 못 잡음. cleaning은 결측만 고쳐주고(score 0→일부 탐지), 고착은 영향 없음(ffill/bfill 대상이 아님)
 - 막힌 것: 없음
 - 다음: 2단계 B(추론 경로)
+
+## 2단계 B·C — 추론 경로, 경고 설명
+- 한 일: `run_experiment.save_bundle`/`load_bundle`(모델·정규화 통계·임계값·설정을 models/prod/에 저장). `scripts/score_day.py`(make score DAY=.., make replay) — 하루치 원본 CSV에 점수 매겨 results/alerts_<날짜>.csv 저장, 오토인코더 경보는 "어느 센서 몇 초 지점"인지 설명 붙임(C). replay로 시험 구간 8일 재생 → ae 정상 점수 99백분위가 날짜마다 0.047~0.083으로 흔들림(설계 임계값 0.0567을 여러 날 넘김) — 시험 전체 오탐률(3.4%)이 설계값(1%)보다 높았던 이유가 특정 날짜(10/22, 10/25 등)의 드리프트임을 확인. iforest도 10/22에 99백분위가 임계값을 넘겨 같은 날 오탐과 일치
+- 막힌 것: 없음
+- 다음: 사용자 확인 후 3단계(문서·정리)
