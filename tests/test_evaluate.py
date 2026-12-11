@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-from kamp_ad.evaluate import choose_threshold, compute_metrics, separation_margin, separation_ratio
+from kamp_ad.evaluate import choose_threshold, compute_metrics, is_judgable, separation_margin, separation_ratio
 
 
 def test_metrics_perfect_separation():
@@ -51,3 +51,12 @@ def test_separation_margin_negative_when_overlapping():
     y = np.array([0, 0, 1, 1])
     s = np.array([1.0, 15.0, 10.0, 20.0])
     assert separation_margin(y, s) < 0
+
+
+def test_is_judgable_true_without_missing():
+    assert is_judgable(np.array([[1.0, 2.0], [3.0, 4.0]])) is True
+
+
+def test_is_judgable_false_with_any_missing():
+    arr = np.array([[1.0, 2.0], [np.nan, 4.0]])
+    assert is_judgable(arr) is False

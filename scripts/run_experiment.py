@@ -159,9 +159,15 @@ def score_autoencoder(X_tr, X_va, X_te, exp, n_features: int, tag: str):
     return s_va, s_te, {"history": history, "device": device}
 
 
-def fit_models(cfg: dict, use_clean: bool = False) -> dict:
+def fit_models(
+    cfg: dict, use_clean: bool = False, normal_only_scaler: bool = False, ae_reduction: str = "mean"
+) -> dict:
     """4개 모델(rule_temp, rule_current, iforest, ae)을 실제 데이터로 한 번에 학습하고,
     스트레스 테스트·추론 경로(score_day.py)가 재사용할 산출물 묶음을 돌려준다.
+
+    normal_only_scaler: True면 정규화 평균·표준편차를 학습 구간 "정상 로트만"으로 계산한다
+        (기본 False는 학습 구간 전체 — 이상 로트도 섞여 들어간다). D-01x 변형 실험용.
+    ae_reduction: 오토인코더 복원오차 집계 방식("mean" 또는 "max"). D-01x 변형 실험용.
 
     반환 키: ds, exp, cols, mean, std, iforest_model, ae_model, device, thresholds(모델별 dict),
     score_all(윈도 배열 하나를 받아 4개 모델 점수를 전부 내는 함수), train_df/val_df/test_df.
@@ -183,7 +189,12 @@ def fit_models(cfg: dict, use_clean: bool = False) -> dict:
         train_df, val_df, test_df = split_by_date(df, ds["group_cols"][0], ratios)
     else:
         train_df, val_df, test_df = split.time_ordered_split(df, ds["time_col"], ratios)
-    mean, std = split.fit_scaler(train_df[cols].to_numpy(dtype=float))
+
+    if normal_only_scaler and ds.get("label_col"):
+        scaler_rows = train_df[train_df[ds["label_col"]] == ds["normal_label"]]
+    else:
+        scaler_rows = train_df
+    mean, std = split.fit_scaler(scaler_rows[cols].to_numpy(dtype=float))
 
     X_tr, y_tr, _, _ = to_windows(train_df, cols, mean, std, ds, exp)
     X_va, y_va, t_va, k_va = to_windows(val_df, cols, mean, std, ds, exp)
@@ -212,7 +223,7 @@ def fit_models(cfg: dict, use_clean: bool = False) -> dict:
             out[variant] = baseline.rule_scores(X, cols.index(feature), direction)
         out["iforest"] = baseline.isolation_forest_scores(iforest_model, baseline.flatten_windows(X))
         loader = DataLoader(WindowDataset(X), batch_size=256)
-        out["ae"] = evaluate.reconstruction_errors(ae_model, loader, device)
+        out["ae"] = evaluate.reconstruction_errors(ae_model, loader, device, reduction=ae_reduction)
         return out
 
     s_va_all = score_all(X_va)
@@ -223,12 +234,24 @@ def fit_models(cfg: dict, use_clean: bool = False) -> dict:
         normal_va = s_va_lot[y_va_lot == 0]
         thresholds[name] = evaluate.choose_threshold(normal_va, method="quantile", q=q)
 
+    # 로트 단위 고착 기준(D-013): 학습 구간 "정상" 로트에서 실제 관측된 최장 연속 동일값 + 1.
+    # quality.yaml의 stuck_min_run(30)은 하루 전체(1,548행) 스캔용이라 로트 하나(36행)엔 너무 높다.
+    from kamp_ad import quality as quality_mod
+
+    normal_train_rows = train_df[train_df[ds["label_col"]] == ds["normal_label"]] if ds.get("label_col") else train_df
+    longest = 0
+    for _, g in normal_train_rows.groupby(ds["group_cols"], sort=False):
+        for c in cols:
+            longest = max(longest, quality_mod.longest_constant_run(g[c]))
+    stuck_min_run = longest + 1
+
     return {
         "ds": ds, "exp": exp, "cols": cols, "mean": mean, "std": std,
         "iforest_model": iforest_model, "ae_model": ae_model, "device": device,
-        "thresholds": thresholds, "score_all": score_all,
+        "thresholds": thresholds, "score_all": score_all, "stuck_min_run": stuck_min_run,
         "train_df": train_df, "val_df": val_df, "test_df": test_df,
         "X_te": X_te, "y_te": y_te, "t_te": t_te, "k_te": k_te,
+        "normal_only_scaler": normal_only_scaler, "ae_reduction": ae_reduction,
     }
 
 
@@ -245,7 +268,12 @@ def save_bundle(bundle: dict, cfg: dict, tag: str) -> Path:
     (out / "thresholds.json").write_text(json.dumps(bundle["thresholds"], indent=2), encoding="utf-8")
     (out / "cols.json").write_text(json.dumps(bundle["cols"], ensure_ascii=False), encoding="utf-8")
     ae_cfg = bundle["exp"]["autoencoder"]
-    meta = {"window": bundle["exp"]["window"], "hidden": ae_cfg["hidden"], "latent": ae_cfg["latent"]}
+    ds = bundle["ds"]
+    val_dates = sorted(pd.to_datetime(bundle["val_df"][ds["group_cols"][0]]).dt.strftime("%Y-%m-%d").unique().tolist())
+    meta = {
+        "window": bundle["exp"]["window"], "hidden": ae_cfg["hidden"], "latent": ae_cfg["latent"],
+        "stuck_min_run": bundle["stuck_min_run"], "val_dates": val_dates,
+    }
     (out / "meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
     (out / "config.yaml").write_text(yaml.safe_dump(cfg, allow_unicode=True, sort_keys=False), encoding="utf-8")
     return out
@@ -285,6 +313,7 @@ def load_bundle(tag: str) -> dict:
     return {
         "cols": cols, "mean": mean, "std": std, "thresholds": thresholds,
         "iforest_model": iforest_model, "ae_model": ae_model, "device": device, "score_all": score_all,
+        "stuck_min_run": meta["stuck_min_run"], "val_dates": meta["val_dates"],
     }
 
 

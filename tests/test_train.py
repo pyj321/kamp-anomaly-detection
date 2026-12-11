@@ -44,3 +44,20 @@ def test_anomaly_has_larger_reconstruction_error():
     errors = reconstruction_errors(model, DataLoader(WindowDataset(np.concatenate([X[:5], weird])), batch_size=10))
     assert errors.shape == (10,)
     assert errors[5:].mean() > errors[:5].mean()
+
+
+def test_reconstruction_errors_max_reduction_catches_single_point_spike():
+    torch.manual_seed(0)
+    X = _sine_windows()
+    model = DenseAutoencoder(window=20, n_features=2, hidden=64, latent=8)
+    loader = DataLoader(WindowDataset(X), batch_size=32, shuffle=True)
+    train_autoencoder(model, loader, DataLoader(WindowDataset(X[-50:]), batch_size=32), epochs=20, lr=1e-3,
+                      patience=20, device="cpu")
+    spiked = X[:5].copy()
+    spiked[:, 10, :] += 5.0  # 윈도 안 딱 한 지점만 튐 — 평균엔 거의 안 보이지만 max엔 뚜렷해야 함
+    loader_mixed = DataLoader(WindowDataset(np.concatenate([X[:5], spiked])), batch_size=10)
+    mean_errors = reconstruction_errors(model, loader_mixed, reduction="mean")
+    max_errors = reconstruction_errors(model, loader_mixed, reduction="max")
+    mean_gap = mean_errors[5:].mean() - mean_errors[:5].mean()
+    max_gap = max_errors[5:].mean() - max_errors[:5].mean()
+    assert max_gap > mean_gap  # 한 지점 튐은 max 집계가 평균 집계보다 더 뚜렷하게 잡아야 한다

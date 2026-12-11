@@ -102,7 +102,7 @@ def build_injections(diff_profile: dict[str, np.ndarray]):
             lambda c, n=n: {**c, TEMP: stress.missing_tail(c[TEMP], n), CUR: stress.missing_tail(c[CUR], n)},
         ))
 
-    for a in [0.05, 0.1, 0.2, 0.3, 0.5]:
+    for a in [0.005, 0.01, 0.02, 0.03, 0.05, 0.1]:
         specs.append((
             "6_weak_profile", f"α={a}",
             lambda c, a=a: {
@@ -113,8 +113,22 @@ def build_injections(diff_profile: dict[str, np.ndarray]):
     return specs
 
 
-def run_quality_and_cleaning_check(normal_lots: list[dict], q_cfg: dict) -> pd.DataFrame:
-    """⑤ 전용: quality.py가 고착/결측을 잡는지, cleaning 전/후로 점수가 달라지는지."""
+def lot_stuck_min_run(train_normal_lots: list[dict], cols: list[str]) -> int:
+    """로트(36행) 단위 고착 기준을 다시 정한다: 학습 구간 '정상' 로트에서 실제 관측된
+    최장 연속 동일값 길이보다 한 걸음 위로 잡는다.
+
+    quality.yaml의 stuck_min_run(30)은 하루 전체(1,548행) 스캔용 전역 기준이라, 로트 하나(36행)
+    안의 고착을 보는 데는 너무 높다(D-013).
+    """
+    longest = 0
+    for lot in train_normal_lots:
+        for c in cols:
+            longest = max(longest, quality.longest_constant_run(pd.Series(lot["curves"][c])))
+    return longest + 1
+
+
+def run_quality_and_cleaning_check(normal_lots: list[dict], stuck_min_run: int) -> pd.DataFrame:
+    """⑤ 전용: (보정한 로트 단위 기준으로) quality.py가 고착/결측을 잡는지, cleaning 전/후 점수 변화."""
     rows = []
     for kind, n in [("stuck", 3), ("stuck", 6), ("stuck", 12), ("missing", 3), ("missing", 6), ("missing", 12)]:
         run_lengths, null_rates = [], []
@@ -127,12 +141,12 @@ def run_quality_and_cleaning_check(normal_lots: list[dict], q_cfg: dict) -> pd.D
                 null_rates.append(pd.Series(c).isna().mean())
         if kind == "stuck":
             longest = float(np.mean(run_lengths))
-            flagged = longest >= q_cfg["stuck_min_run"]
+            flagged = longest >= stuck_min_run
             rows.append({"kind": kind, "n": n, "longest_run_평균": longest,
-                         "stuck_min_run_기준": q_cfg["stuck_min_run"], "quality_py_플래그": flagged})
+                         "로트_단위_stuck_min_run": stuck_min_run, "quality_py_플래그": flagged})
         else:
             null_rate = float(np.mean(null_rates))
-            flagged = null_rate > 0.05  # quality.flags()의 결측 기준
+            flagged = null_rate > 0.05  # quality.flags()의 결측 기준(전역 기준 그대로 적용, n/36 기준 충분히 민감)
             rows.append({"kind": kind, "n": n, "null_rate_평균": round(null_rate, 4),
                          "결측_플래그_기준(5%)": 0.05, "quality_py_플래그": flagged})
     return pd.DataFrame(rows)
@@ -200,18 +214,20 @@ def main() -> None:
     print(crossing.to_string(index=False))
     crossing.to_csv(RESULTS_DIR / "stress_test_crossing.csv", index=False, encoding="utf-8-sig")
 
-    # 5) ⑤ 전용 — quality.py가 잡는지, cleaning 전/후 점수
-    qc = run_quality_and_cleaning_check(test_normal, cfg["quality"])
-    print("\n=== ⑤ 품질 점검(quality.py)이 고착/결측을 잡는가 ===")
+    # 5) ⑤ 전용 — 보정한 로트 단위 고착 기준으로 quality.py가 잡는지, cleaning 전/후 점수
+    stuck_min_run = lot_stuck_min_run(train_normal, cols)
+    print(f"\n로트 단위 고착 기준 보정: 학습 정상 로트 최장 연속 동일값 {stuck_min_run - 1} → 기준 {stuck_min_run}으로 설정(D-013)")
+    qc = run_quality_and_cleaning_check(test_normal, stuck_min_run)
+    print("\n=== ⑤ 품질 점검이 고착/결측을 잡는가 (보정된 기준) ===")
     print(qc.to_string(index=False))
 
-    print("\n=== ⑤ cleaning 전/후 탐지율 (결측 주입만 해당 — 고착은 ffill/bfill로 안 바뀜) ===")
+    print("\n=== ⑤b 결측: cleaning 전(=판정 불가) vs 후(채운 뒤 탐지율) ===")
     for n in [3, 6, 12]:
-        before_rates, after_rates = {}, {}
-        for m in MODELS:
-            before_rates[m] = summary[(summary["type"] == "5b_missing") & (summary["size"] == f"마지막 {n}개 결측")
-                                       & (summary["model"] == m)]["탐지율"].iloc[0]
-        # cleaning 후: ffill/bfill로 NaN을 채운 뒤 다시 채점
+        before_judgable = all(
+            score_curves({**lot["curves"], TEMP: stress.missing_tail(lot["curves"][TEMP], n),
+                          CUR: stress.missing_tail(lot["curves"][CUR], n)}, cols, bundle) is None
+            for lot in test_normal
+        )
         after_rows = []
         for lot in test_normal:
             modified = {TEMP: stress.missing_tail(lot["curves"][TEMP], n), CUR: stress.missing_tail(lot["curves"][CUR], n)}
@@ -220,7 +236,8 @@ def main() -> None:
             for m in MODELS:
                 after_rows.append({"model": m, "detected": scores[m] >= bundle["thresholds"][m]})
         after = pd.DataFrame(after_rows).groupby("model")["detected"].mean()
-        print(f"n={n:2d}: " + " / ".join(f"{m} 전={before_rates[m]:.2f}→후={after[m]:.2f}" for m in MODELS))
+        print(f"n={n:2d}: cleaning 전 = 전부 판정 불가(확인: {before_judgable}) / 후 = "
+              + " ".join(f"{m}={after[m]:.2f}" for m in MODELS))
 
     # 6) 그림 — ①②④⑥(약한 이상)의 탐지율 곡선
     _make_figure(summary)
