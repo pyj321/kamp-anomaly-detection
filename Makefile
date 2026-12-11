@@ -1,6 +1,6 @@
 PY ?= python
 
-.PHONY: help setup db-up db-down schema inspect load load-nodb quality test baseline train compare-clean app
+.PHONY: help setup db-up db-down schema inspect load load-nodb quality test rule baseline train compare-clean app
 
 help:
 	@echo "setup         가상환경 + 패키지 설치"
@@ -9,7 +9,8 @@ help:
 	@echo "inspect       원본 구조 훑어보기"
 	@echo "load          원본 → parquet + PostgreSQL   (load-nodb: parquet만)"
 	@echo "quality       품질 점검 리포트"
-	@echo "test          직접 구현 구역 테스트"
+	@echo "test          테스트 실행"
+	@echo "rule          규칙 기준선 (로트 평균 온도)"
 	@echo "baseline      IsolationForest 실험"
 	@echo "train         오토인코더 실험"
 	@echo "compare-clean 품질 처리 규칙 적용 후 오토인코더 실험"
@@ -41,6 +42,9 @@ quality:
 
 test:
 	$(PY) -m pytest -q
+
+rule:
+	$(PY) scripts/run_experiment.py --model rule
 
 baseline:
 	$(PY) scripts/run_experiment.py --model iforest

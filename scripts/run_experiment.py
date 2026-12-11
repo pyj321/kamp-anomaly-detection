@@ -1,5 +1,6 @@
 """실험 한 번: 분할 → 정규화 → 윈도 → 모델 → 임계값 → 평가 → 저장.
 
+    python scripts/run_experiment.py --model rule              규칙 기준선 (로트 평균 온도)
     python scripts/run_experiment.py --model iforest          기준 모델
     python scripts/run_experiment.py --model ae               오토인코더
     python scripts/run_experiment.py --model ae --clean       품질 처리 규칙(cleaning.py) 적용 후
@@ -109,6 +110,17 @@ def score_iforest(X_tr, X_va, X_te, exp):
     return s_va, s_te, {}
 
 
+def score_rule(X_va, X_te, cols, exp):
+    """학습 없이, 로트 평균 온도를 그대로 이상 점수로 쓰는 규칙 기준선. 임계값·평가는 다른 모델과 동일하게 간다."""
+    from kamp_ad import baseline
+
+    feature = exp.get("rule_feature", "temp")
+    idx = cols.index(feature)
+    s_va = baseline.rule_scores(X_va, idx)
+    s_te = baseline.rule_scores(X_te, idx)
+    return s_va, s_te, {"rule_feature": feature}
+
+
 def score_autoencoder(X_tr, X_va, X_te, exp, n_features: int, tag: str):
     from torch.utils.data import DataLoader
 
@@ -140,7 +152,7 @@ def score_autoencoder(X_tr, X_va, X_te, exp, n_features: int, tag: str):
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--model", choices=["iforest", "ae"], required=True)
+    parser.add_argument("--model", choices=["rule", "iforest", "ae"], required=True)
     parser.add_argument("--clean", action="store_true", help="cleaning.apply_cleaning 적용")
     args = parser.parse_args()
 
@@ -174,7 +186,9 @@ def main() -> None:
             print("[주의] 검증 또는 시험 구간에 이상이 없음 → 분할 비율 조정 필요 (docs/02_method_notes.md 1절)")
 
     # 5) 모델 학습·점수 (윈도 단위)
-    if args.model == "iforest":
+    if args.model == "rule":
+        s_va, s_te, extra = score_rule(X_va, X_te, cols, exp)
+    elif args.model == "iforest":
         s_va, s_te, extra = score_iforest(X_tr, X_va, X_te, exp)
     else:
         s_va, s_te, extra = score_autoencoder(X_tr, X_va, X_te, exp, len(cols), tag)

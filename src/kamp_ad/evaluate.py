@@ -53,6 +53,17 @@ def choose_threshold(
     raise ValueError(f"알 수 없는 method: {method}")
 
 
+def separation_ratio(y_true: np.ndarray, scores: np.ndarray) -> float:
+    """시험 구간 최근접 분리 배수 = 가장 낮은 이상 점수 / 가장 높은 정상 점수.
+
+    평균끼리 비교하는 "몇 배 차이" 대신, 두 분포가 실제로 겹치는지 보는 지표다.
+    1보다 작으면 정상 중 최댓값이 이상 중 최솟값보다 커서 두 분포가 겹친다는 뜻이다.
+    """
+    normal_max = float(scores[y_true == 0].max())
+    anomaly_min = float(scores[y_true == 1].min())
+    return anomaly_min / normal_max
+
+
 def compute_metrics(y_true: np.ndarray, scores: np.ndarray, threshold: float) -> dict:
     """반환 키: precision, recall, f1, pr_auc, roc_auc, threshold, n_windows, n_true_anomaly, n_pred_anomaly
 

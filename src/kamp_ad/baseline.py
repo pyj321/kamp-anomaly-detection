@@ -25,6 +25,15 @@ def fit_isolation_forest(X_train: np.ndarray, seed: int = 42, **kwargs):
 def isolation_forest_scores(model, X: np.ndarray) -> np.ndarray:
     """이상 점수. **클수록 이상**이 되게 방향을 맞춘다 (오토인코더 복원 오차와 같은 방향).
 
-    힌트: model.score_samples(X)는 클수록 정상이다.
+    model.score_samples(X)는 클수록 정상이다.
     """
     return -model.score_samples(X)
+
+
+def rule_scores(X: np.ndarray, feature_index: int = 0) -> np.ndarray:
+    """규칙 기준선: 로트(윈도) 안 한 센서 채널의 평균값을 그대로 이상 점수로 쓴다.
+
+    X: (로트 수, window, 센서 수). feature_index로 어떤 센서를 쓸지 고른다(기본 0번째 채널).
+    "모델 없이 센서 하나의 평균만 봐도 이상이 잡히는가"를 확인하는 비교 대상이다.
+    """
+    return X[:, :, feature_index].mean(axis=1)

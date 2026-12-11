@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-from kamp_ad.evaluate import choose_threshold, compute_metrics
+from kamp_ad.evaluate import choose_threshold, compute_metrics, separation_ratio
 
 
 def test_metrics_perfect_separation():
@@ -26,3 +26,15 @@ def test_f1_threshold_uses_validation_labels():
     y = np.array([0, 0, 0, 1, 1])
     th = choose_threshold(s, method="f1", val_labels=y)
     assert 0.3 < th <= 0.7  # 점수 >= 임계값이면 이상
+
+
+def test_separation_ratio_well_separated():
+    y = np.array([0, 0, 1, 1])
+    s = np.array([1.0, 2.0, 10.0, 20.0])
+    assert separation_ratio(y, s) == pytest.approx(5.0)  # 10(이상 최솟값) / 2(정상 최댓값)
+
+
+def test_separation_ratio_below_one_when_overlapping():
+    y = np.array([0, 0, 1, 1])
+    s = np.array([1.0, 15.0, 10.0, 20.0])
+    assert separation_ratio(y, s) < 1.0
