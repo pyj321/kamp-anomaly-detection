@@ -12,7 +12,6 @@ class WindowDataset(Dataset):
     - __len__: 윈도 수
     - __getitem__(i): y가 None이면 x 하나, 있으면 (x, y)
       x는 torch.float32 텐서 (window, 센서 수), y는 torch.float32 스칼라
-    - 힌트: __init__에서 torch.as_tensor(X, dtype=torch.float32)로 한 번에 바꿔 두면 빠르다
     """
 
     def __init__(self, X: np.ndarray, y: np.ndarray | None = None) -> None:

@@ -9,6 +9,10 @@ models/*
 !models/.gitkeep
 results/*
 !results/.gitkeep
+!results/runs.csv
+!results/stress_test.csv
+!results/stress_test_crossing.csv
+!results/variant_check_metrics.csv
 mlruns/
 
 # 환경

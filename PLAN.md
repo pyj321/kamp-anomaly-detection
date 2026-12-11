@@ -36,14 +36,13 @@
 ## 5. 범위
 
 **반드시 (MVP)**
-1. 적재·품질 점검 — 원본 CSV → parquet·PostgreSQL, 품질 리포트(결측·고착·시간 누락·라벨 분포)
+1. 적재·품질 점검 — 원본 CSV → parquet(PostgreSQL은 선택, 이번 결과에는 미사용), 품질 리포트(결측·고착·시간 누락·라벨 분포)
 2. 모델 — IsolationForest 기준 모델 + PyTorch 오토인코더 (단순 구조부터)
 3. 평가 — 시간순 분할, 정상만 학습, 임계값 근거, 두 모델 비교표, 품질 처리 전/후 비교 1회
 4. 결과 보고서(5쪽 안팎) + README(재현 방법)
 
 **여유가 있으면**
 - LSTM 오토인코더 (가이드북 구조를 PyTorch로 옮기기)
-- Streamlit 결과 화면 (이상 점수 추이·경고 구간) — 골격은 `app/`에 준비됨
 - MLflow 실험 기록
 
 **하지 않음**
@@ -57,8 +56,9 @@
 | 적재 스크립트·스키마 | `src/kamp_ad/load.py`, `sql/` |
 | 품질 리포트 | `reports/quality_report.md` |
 | 실험 결과 (지표·점수) | `results/run_*/`, `results/runs.csv` |
-| 결과 보고서 | `reports/report.md` (→ PDF) — 목차는 `reports/report_template.md` |
-| 결과 화면 (선택) | `app/streamlit_app.py` |
+| 결과 보고서 | `reports/report.md` (→ PDF) |
+| 결과 시각화 페이지 | `docs/index.html` (GitHub Pages) |
+| 스트레스 테스트 결과 | `results/stress_test.csv`, `reports/figures/stress_test.png` |
 | README | `README.md` |
 
 ## 7. 완료 기준
@@ -91,9 +91,14 @@
 - [x] 오류 분석 (놓친 이상·오탐 사례를 그림으로)
 - [x] 보고서 작성 (`reports/report.md`)
 - [x] README 재현 방법 정리
-- [ ] (여유가 있으면) LSTM 오토인코더
-- [ ] (여유가 있으면) Streamlit 결과 화면
 - [x] 저장소 공개
+
+**검토 대응 (리뷰 피드백 반영)**
+- [x] 규칙 기준선(온도·전류) 추가, 분리 지표를 표준화 여유로 교체
+- [x] 합성 이상 스트레스 테스트 (`make stress`) — 유형×크기×모델 탐지율
+- [x] 오토인코더 변형 실험 (`make variant-check`) — 정규화·점수 집계 방식
+- [x] 추론 경로(`make score`, `make replay`) — 4층 구조, 결측 안전장치, 라벨 없는 모니터링
+- [ ] (여유가 있으면) LSTM 오토인코더
 
 ## 9. 위험과 대응
 

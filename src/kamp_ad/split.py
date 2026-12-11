@@ -17,7 +17,6 @@ def time_ordered_split(
 
     - 크기: train = int(n * ratios[0]), val = int(n * ratios[1]), test = 나머지
     - 입력 df가 섞여 들어와도 결과는 시간순이어야 한다
-    - 힌트: sort_values(..., kind="stable"), reset_index(drop=True), iloc
     """
     ordered = df.sort_values(time_col, kind="stable").reset_index(drop=True)
     n = len(ordered)

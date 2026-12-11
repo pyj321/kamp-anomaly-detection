@@ -1,0 +1,9 @@
+﻿type,rule_temp,rule_current,iforest,ae
+1_level_temp,+1°C,못 넘음,+5°C,+5°C
+2_spike_temp,4지점×+10°C,못 넘음,못 넘음,못 넘음
+3a_current_drop,못 넘음,-5%,못 넘음,-5%
+3b_current_rise,못 넘음,못 넘음,+5%,+5%
+4_flatten_temp,못 넘음,못 넘음,못 넘음,못 넘음
+5a_stuck,마지막 12개 고착,못 넘음,마지막 12개 고착,못 넘음
+5b_missing,못 넘음,못 넘음,못 넘음,못 넘음
+6_weak_profile,α=0.03,α=0.03,α=0.05,α=0.1
