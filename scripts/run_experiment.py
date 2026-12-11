@@ -1,6 +1,7 @@
 """실험 한 번: 분할 → 정규화 → 윈도 → 모델 → 임계값 → 평가 → 저장.
 
-    python scripts/run_experiment.py --model rule              규칙 기준선 (로트 평균 온도)
+    python scripts/run_experiment.py --model rule_temp         규칙 기준선 (로트 평균 온도)
+    python scripts/run_experiment.py --model rule_current      규칙 기준선 (로트 평균 전류, 낮을수록 이상)
     python scripts/run_experiment.py --model iforest          기준 모델
     python scripts/run_experiment.py --model ae               오토인코더
     python scripts/run_experiment.py --model ae --clean       품질 처리 규칙(cleaning.py) 적용 후
@@ -110,15 +111,22 @@ def score_iforest(X_tr, X_va, X_te, exp):
     return s_va, s_te, {}
 
 
-def score_rule(X_va, X_te, cols, exp):
-    """학습 없이, 로트 평균 온도를 그대로 이상 점수로 쓰는 규칙 기준선. 임계값·평가는 다른 모델과 동일하게 간다."""
+# 규칙 기준선 두 가지: 온도는 평균이 높을수록, 전류는 평균이 낮을수록 이상(D-010)
+RULE_SPECS: dict[str, tuple[str, float]] = {
+    "rule_temp": ("temp", 1.0),
+    "rule_current": ("current", -1.0),
+}
+
+
+def score_rule(variant: str, X_va, X_te, cols, exp):
+    """학습 없이, 로트 평균(온도 또는 전류)을 그대로 이상 점수로 쓰는 규칙 기준선. 임계값·평가는 다른 모델과 동일하게 간다."""
     from kamp_ad import baseline
 
-    feature = exp.get("rule_feature", "temp")
+    feature, direction = RULE_SPECS[variant]
     idx = cols.index(feature)
-    s_va = baseline.rule_scores(X_va, idx)
-    s_te = baseline.rule_scores(X_te, idx)
-    return s_va, s_te, {"rule_feature": feature}
+    s_va = baseline.rule_scores(X_va, idx, direction)
+    s_te = baseline.rule_scores(X_te, idx, direction)
+    return s_va, s_te, {"rule_feature": feature, "rule_direction": direction}
 
 
 def score_autoencoder(X_tr, X_va, X_te, exp, n_features: int, tag: str):
@@ -150,9 +158,82 @@ def score_autoencoder(X_tr, X_va, X_te, exp, n_features: int, tag: str):
     return s_va, s_te, {"history": history, "device": device}
 
 
+def fit_models(cfg: dict, use_clean: bool = False) -> dict:
+    """4개 모델(rule_temp, rule_current, iforest, ae)을 실제 데이터로 한 번에 학습하고,
+    스트레스 테스트·추론 경로(score_day.py)가 재사용할 산출물 묶음을 돌려준다.
+
+    반환 키: ds, exp, cols, mean, std, iforest_model, ae_model, device, thresholds(모델별 dict),
+    score_all(윈도 배열 하나를 받아 4개 모델 점수를 전부 내는 함수), train_df/val_df/test_df.
+    """
+    import torch
+    from torch.utils.data import DataLoader
+
+    from kamp_ad import baseline
+    from kamp_ad.dataset import WindowDataset
+    from kamp_ad.model import DenseAutoencoder
+    from kamp_ad.train import train_autoencoder
+
+    ds, exp = cfg["dataset"], cfg["experiment"]
+    set_seed(exp["seed"])
+    df, cols = prepare(cfg, use_clean)
+    r = exp["split"]
+    ratios = (r["train"], r["val"], r["test"])
+    if exp.get("split_unit") == "date":
+        train_df, val_df, test_df = split_by_date(df, ds["group_cols"][0], ratios)
+    else:
+        train_df, val_df, test_df = split.time_ordered_split(df, ds["time_col"], ratios)
+    mean, std = split.fit_scaler(train_df[cols].to_numpy(dtype=float))
+
+    X_tr, y_tr, _, _ = to_windows(train_df, cols, mean, std, ds, exp)
+    X_va, y_va, t_va, k_va = to_windows(val_df, cols, mean, std, ds, exp)
+    X_te, y_te, t_te, k_te = to_windows(test_df, cols, mean, std, ds, exp)
+    X_tr_normal = X_tr[y_tr == 0] if y_tr is not None else X_tr
+
+    iforest_model = baseline.fit_isolation_forest(baseline.flatten_windows(X_tr_normal), seed=exp["seed"])
+
+    device = get_device(exp.get("device", "auto"))
+    ae_cfg = exp["autoencoder"]
+    ae_model = DenseAutoencoder(
+        window=exp["window"], n_features=len(cols), hidden=ae_cfg["hidden"], latent=ae_cfg["latent"]
+    )
+    n_stop = max(1, int(len(X_tr_normal) * 0.1))
+    fit_loader = DataLoader(WindowDataset(X_tr_normal[:-n_stop]), batch_size=ae_cfg["batch_size"], shuffle=True)
+    stop_loader = DataLoader(WindowDataset(X_tr_normal[-n_stop:]), batch_size=ae_cfg["batch_size"])
+    train_autoencoder(
+        ae_model, fit_loader, stop_loader,
+        epochs=ae_cfg["epochs"], lr=ae_cfg["lr"], patience=ae_cfg["patience"], device=device,
+    )
+    ae_model.eval()
+
+    def score_all(X: np.ndarray) -> dict[str, np.ndarray]:
+        out = {}
+        for variant, (feature, direction) in RULE_SPECS.items():
+            out[variant] = baseline.rule_scores(X, cols.index(feature), direction)
+        out["iforest"] = baseline.isolation_forest_scores(iforest_model, baseline.flatten_windows(X))
+        loader = DataLoader(WindowDataset(X), batch_size=256)
+        out["ae"] = evaluate.reconstruction_errors(ae_model, loader, device)
+        return out
+
+    s_va_all = score_all(X_va)
+    thresholds = {}
+    q = exp["threshold"]["q"]
+    for name, s_va in s_va_all.items():
+        s_va_lot, y_va_lot, _, _ = aggregate_to_lot(s_va, y_va, t_va, k_va)
+        normal_va = s_va_lot[y_va_lot == 0]
+        thresholds[name] = evaluate.choose_threshold(normal_va, method="quantile", q=q)
+
+    return {
+        "ds": ds, "exp": exp, "cols": cols, "mean": mean, "std": std,
+        "iforest_model": iforest_model, "ae_model": ae_model, "device": device,
+        "thresholds": thresholds, "score_all": score_all,
+        "train_df": train_df, "val_df": val_df, "test_df": test_df,
+        "X_te": X_te, "y_te": y_te, "t_te": t_te, "k_te": k_te,
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--model", choices=["rule", "iforest", "ae"], required=True)
+    parser.add_argument("--model", choices=["rule_temp", "rule_current", "iforest", "ae"], required=True)
     parser.add_argument("--clean", action="store_true", help="cleaning.apply_cleaning 적용")
     args = parser.parse_args()
 
@@ -186,8 +267,8 @@ def main() -> None:
             print("[주의] 검증 또는 시험 구간에 이상이 없음 → 분할 비율 조정 필요 (docs/02_method_notes.md 1절)")
 
     # 5) 모델 학습·점수 (윈도 단위)
-    if args.model == "rule":
-        s_va, s_te, extra = score_rule(X_va, X_te, cols, exp)
+    if args.model in RULE_SPECS:
+        s_va, s_te, extra = score_rule(args.model, X_va, X_te, cols, exp)
     elif args.model == "iforest":
         s_va, s_te, extra = score_iforest(X_tr, X_va, X_te, exp)
     else:

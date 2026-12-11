@@ -27,3 +27,9 @@ def test_rule_scores_averages_chosen_feature():
 def test_rule_scores_picks_feature_by_index():
     X = np.array([[[0.0, 10.0], [0.0, 20.0]]])
     assert rule_scores(X, feature_index=1)[0] == 15.0
+
+
+def test_rule_scores_direction_flips_sign():
+    X = np.array([[[2.0], [4.0]]])  # 평균 3.0
+    assert rule_scores(X, feature_index=0, direction=1.0)[0] == 3.0
+    assert rule_scores(X, feature_index=0, direction=-1.0)[0] == -3.0

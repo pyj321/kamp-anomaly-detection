@@ -30,10 +30,12 @@ def isolation_forest_scores(model, X: np.ndarray) -> np.ndarray:
     return -model.score_samples(X)
 
 
-def rule_scores(X: np.ndarray, feature_index: int = 0) -> np.ndarray:
-    """규칙 기준선: 로트(윈도) 안 한 센서 채널의 평균값을 그대로 이상 점수로 쓴다.
+def rule_scores(X: np.ndarray, feature_index: int = 0, direction: float = 1.0) -> np.ndarray:
+    """규칙 기준선: 로트(윈도) 안 한 센서 채널의 평균값을 이상 점수로 쓴다.
 
-    X: (로트 수, window, 센서 수). feature_index로 어떤 센서를 쓸지 고른다(기본 0번째 채널).
+    X: (로트 수, window, 센서 수). feature_index로 어떤 센서를 쓸지 고른다.
+    direction=1.0이면 평균이 클수록 이상(예: 온도), -1.0이면 평균이 작을수록 이상(예: 전류)
+    — 두 경우 다 "점수가 클수록 이상"이라는 전체 규칙을 지키도록 부호를 맞춘다.
     "모델 없이 센서 하나의 평균만 봐도 이상이 잡히는가"를 확인하는 비교 대상이다.
     """
-    return X[:, :, feature_index].mean(axis=1)
+    return direction * X[:, :, feature_index].mean(axis=1)

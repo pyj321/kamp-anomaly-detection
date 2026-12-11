@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-from kamp_ad.evaluate import choose_threshold, compute_metrics, separation_ratio
+from kamp_ad.evaluate import choose_threshold, compute_metrics, separation_margin, separation_ratio
 
 
 def test_metrics_perfect_separation():
@@ -38,3 +38,16 @@ def test_separation_ratio_below_one_when_overlapping():
     y = np.array([0, 0, 1, 1])
     s = np.array([1.0, 15.0, 10.0, 20.0])
     assert separation_ratio(y, s) < 1.0
+
+
+def test_separation_margin_is_standardized_gap():
+    y = np.array([0, 0, 0, 1, 1])
+    s = np.array([0.0, 1.0, 2.0, 10.0, 12.0])  # 정상 std=pytest.approx(0.8165)
+    margin = separation_margin(y, s)
+    assert margin == pytest.approx((10.0 - 2.0) / np.std([0.0, 1.0, 2.0]))
+
+
+def test_separation_margin_negative_when_overlapping():
+    y = np.array([0, 0, 1, 1])
+    s = np.array([1.0, 15.0, 10.0, 20.0])
+    assert separation_margin(y, s) < 0

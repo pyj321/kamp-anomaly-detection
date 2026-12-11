@@ -1,6 +1,6 @@
 PY ?= python
 
-.PHONY: help setup db-up db-down schema inspect load load-nodb quality test rule baseline train compare-clean app
+.PHONY: help setup db-up db-down schema inspect load load-nodb quality test rule-temp rule-current baseline train compare-clean stress app
 
 help:
 	@echo "setup         가상환경 + 패키지 설치"
@@ -10,10 +10,12 @@ help:
 	@echo "load          원본 → parquet + PostgreSQL   (load-nodb: parquet만)"
 	@echo "quality       품질 점검 리포트"
 	@echo "test          테스트 실행"
-	@echo "rule          규칙 기준선 (로트 평균 온도)"
+	@echo "rule-temp     규칙 기준선 (로트 평균 온도)"
+	@echo "rule-current  규칙 기준선 (로트 평균 전류)"
 	@echo "baseline      IsolationForest 실험"
 	@echo "train         오토인코더 실험"
 	@echo "compare-clean 품질 처리 규칙 적용 후 오토인코더 실험"
+	@echo "stress        합성 이상 스트레스 테스트 (유형×크기×모델 탐지율)"
 	@echo "app           결과 화면 (Streamlit)"
 
 setup:
@@ -43,8 +45,11 @@ quality:
 test:
 	$(PY) -m pytest -q
 
-rule:
-	$(PY) scripts/run_experiment.py --model rule
+rule-temp:
+	$(PY) scripts/run_experiment.py --model rule_temp
+
+rule-current:
+	$(PY) scripts/run_experiment.py --model rule_current
 
 baseline:
 	$(PY) scripts/run_experiment.py --model iforest
@@ -54,6 +59,9 @@ train:
 
 compare-clean:
 	$(PY) scripts/run_experiment.py --model ae --clean
+
+stress:
+	$(PY) scripts/stress_test.py
 
 app:
 	streamlit run app/streamlit_app.py

@@ -64,6 +64,21 @@ def separation_ratio(y_true: np.ndarray, scores: np.ndarray) -> float:
     return anomaly_min / normal_max
 
 
+def separation_margin(y_true: np.ndarray, scores: np.ndarray) -> float:
+    """분리 여유 = (이상 최솟값 − 정상 최댓값) ÷ 정상 점수 표준편차.
+
+    separation_ratio(배수)는 점수가 0을 가로지르면(음수 포함) 의미가 깨지고,
+    점수 스케일이 모델마다 달라 서로 비교하기도 어렵다. 이 지표는 "정상 점수가
+    흩어진 폭" 단위로 표준화해서, 모델 간에 직접 비교할 수 있게 한다.
+    음수면 두 분포가 겹친다(정상 최댓값이 이상 최솟값보다 큼).
+    """
+    normal = scores[y_true == 0]
+    normal_max = float(normal.max())
+    anomaly_min = float(scores[y_true == 1].min())
+    normal_std = float(normal.std())
+    return (anomaly_min - normal_max) / normal_std
+
+
 def compute_metrics(y_true: np.ndarray, scores: np.ndarray, threshold: float) -> dict:
     """반환 키: precision, recall, f1, pr_auc, roc_auc, threshold, n_windows, n_true_anomaly, n_pred_anomaly
 
