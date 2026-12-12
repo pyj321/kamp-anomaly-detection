@@ -81,7 +81,7 @@ kamp/
 │   ├── run_experiment.py   실험 한 번: 분할→윈도→모델→임계값→평가→저장, fit_models() 공용 학습
 │   ├── stress_test.py      합성 이상 스트레스 테스트 (make stress)
 │   ├── variant_check.py    오토인코더 변형 실험 (make variant-check)
-│   ├── score_day.py        추론 경로 — 하루치 점수 매기기, 라벨 없는 재생 (make score, make replay)
+│   ├── score_day.py        추론 경로 — 하루치 점수 매기기 (make score)
 │   ├── make_figures.py     보고서 그림 다시 그리기 (make figures)
 │   ├── make_report_pdf.py  보고서 PDF 변환 (make report-pdf)
 │   └── robustness_check.py 재현율 1.0 원인 확인 — 겹침·분할·임계값 (make robustness)
