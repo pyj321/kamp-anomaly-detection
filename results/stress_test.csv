@@ -2,15 +2,15 @@
 1_level_temp,+1°C,rule_temp,0.5277777777777778
 1_level_temp,+1°C,rule_current,0.0030864197530864196
 1_level_temp,+1°C,iforest,0.027777777777777776
-1_level_temp,+1°C,ae,0.037037037037037035
+1_level_temp,+1°C,ae,0.040123456790123455
 1_level_temp,+2°C,rule_temp,1.0
 1_level_temp,+2°C,rule_current,0.0030864197530864196
 1_level_temp,+2°C,iforest,0.24074074074074073
-1_level_temp,+2°C,ae,0.06172839506172839
+1_level_temp,+2°C,ae,0.12345679012345678
 1_level_temp,+5°C,rule_temp,1.0
 1_level_temp,+5°C,rule_current,0.0030864197530864196
 1_level_temp,+5°C,iforest,1.0
-1_level_temp,+5°C,ae,0.6296296296296297
+1_level_temp,+5°C,ae,1.0
 1_level_temp,+10°C,rule_temp,1.0
 1_level_temp,+10°C,rule_current,0.0030864197530864196
 1_level_temp,+10°C,iforest,1.0
@@ -22,27 +22,27 @@
 2_spike_temp,1지점×+10°C,rule_temp,0.024691358024691357
 2_spike_temp,1지점×+10°C,rule_current,0.0030864197530864196
 2_spike_temp,1지점×+10°C,iforest,0.009259259259259259
-2_spike_temp,1지점×+10°C,ae,0.05864197530864197
+2_spike_temp,1지점×+10°C,ae,0.06790123456790123
 2_spike_temp,2지점×+5°C,rule_temp,0.024691358024691357
 2_spike_temp,2지점×+5°C,rule_current,0.0030864197530864196
 2_spike_temp,2지점×+5°C,iforest,0.030864197530864196
-2_spike_temp,2지점×+5°C,ae,0.043209876543209874
+2_spike_temp,2지점×+5°C,ae,0.046296296296296294
 2_spike_temp,2지점×+10°C,rule_temp,0.1111111111111111
 2_spike_temp,2지점×+10°C,rule_current,0.0030864197530864196
 2_spike_temp,2지점×+10°C,iforest,0.05555555555555555
-2_spike_temp,2지점×+10°C,ae,0.08641975308641975
+2_spike_temp,2지점×+10°C,ae,0.18209876543209877
 2_spike_temp,4지점×+5°C,rule_temp,0.1111111111111111
 2_spike_temp,4지점×+5°C,rule_current,0.0030864197530864196
 2_spike_temp,4지점×+5°C,iforest,0.05246913580246913
-2_spike_temp,4지점×+5°C,ae,0.04938271604938271
+2_spike_temp,4지점×+5°C,ae,0.06790123456790123
 2_spike_temp,4지점×+10°C,rule_temp,0.6820987654320988
 2_spike_temp,4지점×+10°C,rule_current,0.0030864197530864196
 2_spike_temp,4지점×+10°C,iforest,0.2345679012345679
-2_spike_temp,4지점×+10°C,ae,0.23765432098765432
+2_spike_temp,4지점×+10°C,ae,0.6635802469135802
 3a_current_drop,-5%,rule_temp,0.0
 3a_current_drop,-5%,rule_current,1.0
 3a_current_drop,-5%,iforest,0.11419753086419752
-3a_current_drop,-5%,ae,0.9691358024691358
+3a_current_drop,-5%,ae,0.8765432098765432
 3a_current_drop,-10%,rule_temp,0.0
 3a_current_drop,-10%,rule_current,1.0
 3a_current_drop,-10%,iforest,0.08024691358024691
@@ -54,7 +54,7 @@
 3b_current_rise,+5%,rule_temp,0.0
 3b_current_rise,+5%,rule_current,0.0
 3b_current_rise,+5%,iforest,0.9969135802469136
-3b_current_rise,+5%,ae,0.6790123456790124
+3b_current_rise,+5%,ae,0.8148148148148148
 3b_current_rise,+10%,rule_temp,0.0
 3b_current_rise,+10%,rule_current,0.0
 3b_current_rise,+10%,iforest,1.0
@@ -66,31 +66,31 @@
 4_flatten_temp,기울기 75%만 유지,rule_temp,0.0
 4_flatten_temp,기울기 75%만 유지,rule_current,0.0030864197530864196
 4_flatten_temp,기울기 75%만 유지,iforest,0.006172839506172839
-4_flatten_temp,기울기 75%만 유지,ae,0.033950617283950615
+4_flatten_temp,기울기 75%만 유지,ae,0.027777777777777776
 4_flatten_temp,기울기 50%만 유지,rule_temp,0.0
 4_flatten_temp,기울기 50%만 유지,rule_current,0.0030864197530864196
 4_flatten_temp,기울기 50%만 유지,iforest,0.040123456790123455
-4_flatten_temp,기울기 50%만 유지,ae,0.046296296296296294
+4_flatten_temp,기울기 50%만 유지,ae,0.040123456790123455
 4_flatten_temp,기울기 25%만 유지,rule_temp,0.0
 4_flatten_temp,기울기 25%만 유지,rule_current,0.0030864197530864196
 4_flatten_temp,기울기 25%만 유지,iforest,0.12037037037037036
-4_flatten_temp,기울기 25%만 유지,ae,0.08950617283950617
+4_flatten_temp,기울기 25%만 유지,ae,0.09259259259259259
 4_flatten_temp,기울기 0%만 유지,rule_temp,0.0
 4_flatten_temp,기울기 0%만 유지,rule_current,0.0030864197530864196
 4_flatten_temp,기울기 0%만 유지,iforest,0.32407407407407407
-4_flatten_temp,기울기 0%만 유지,ae,0.1882716049382716
+4_flatten_temp,기울기 0%만 유지,ae,0.25
 5a_stuck,마지막 3개 고착,rule_temp,0.0
 5a_stuck,마지막 3개 고착,rule_current,0.012345679012345678
 5a_stuck,마지막 3개 고착,iforest,0.012345679012345678
-5a_stuck,마지막 3개 고착,ae,0.024691358024691357
+5a_stuck,마지막 3개 고착,ae,0.018518518518518517
 5a_stuck,마지막 6개 고착,rule_temp,0.13580246913580246
 5a_stuck,마지막 6개 고착,rule_current,0.0
 5a_stuck,마지막 6개 고착,iforest,0.09259259259259259
-5a_stuck,마지막 6개 고착,ae,0.05246913580246913
+5a_stuck,마지막 6개 고착,ae,0.040123456790123455
 5a_stuck,마지막 12개 고착,rule_temp,0.654320987654321
 5a_stuck,마지막 12개 고착,rule_current,0.0
 5a_stuck,마지막 12개 고착,iforest,0.5679012345679012
-5a_stuck,마지막 12개 고착,ae,0.1388888888888889
+5a_stuck,마지막 12개 고착,ae,0.06172839506172839
 5b_missing,마지막 3개 결측,rule_temp,0.0
 5b_missing,마지막 3개 결측,rule_current,0.0
 5b_missing,마지막 3개 결측,iforest,0.0
@@ -106,23 +106,23 @@
 6_weak_profile,α=0.005,rule_temp,0.018518518518518517
 6_weak_profile,α=0.005,rule_current,0.030864197530864196
 6_weak_profile,α=0.005,iforest,0.0030864197530864196
-6_weak_profile,α=0.005,ae,0.033950617283950615
+6_weak_profile,α=0.005,ae,0.024691358024691357
 6_weak_profile,α=0.01,rule_temp,0.06790123456790123
 6_weak_profile,α=0.01,rule_current,0.08024691358024691
 6_weak_profile,α=0.01,iforest,0.006172839506172839
-6_weak_profile,α=0.01,ae,0.033950617283950615
+6_weak_profile,α=0.01,ae,0.027777777777777776
 6_weak_profile,α=0.02,rule_temp,0.4351851851851852
 6_weak_profile,α=0.02,rule_current,0.26851851851851855
 6_weak_profile,α=0.02,iforest,0.018518518518518517
-6_weak_profile,α=0.02,ae,0.037037037037037035
+6_weak_profile,α=0.02,ae,0.040123456790123455
 6_weak_profile,α=0.03,rule_temp,0.9351851851851852
 6_weak_profile,α=0.03,rule_current,0.5679012345679012
 6_weak_profile,α=0.03,iforest,0.04938271604938271
-6_weak_profile,α=0.03,ae,0.046296296296296294
+6_weak_profile,α=0.03,ae,0.07407407407407407
 6_weak_profile,α=0.05,rule_temp,1.0
 6_weak_profile,α=0.05,rule_current,0.9351851851851852
 6_weak_profile,α=0.05,iforest,0.5246913580246914
-6_weak_profile,α=0.05,ae,0.12962962962962962
+6_weak_profile,α=0.05,ae,0.37962962962962965
 6_weak_profile,α=0.1,rule_temp,1.0
 6_weak_profile,α=0.1,rule_current,1.0
 6_weak_profile,α=0.1,iforest,1.0
