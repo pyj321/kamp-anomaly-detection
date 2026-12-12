@@ -9,21 +9,21 @@
 
 - 데이터: KAMP 제조AI데이터셋 「장비이상 조기탐지 AI 데이터셋」 — 전기도금 베이킹 공정 열풍건조 설비, 온도·전류 센서
 - 계획: [PLAN.md](PLAN.md) · 데이터 확인: [docs/00_data_check.md](docs/00_data_check.md) · 방법 원칙: [docs/02_method_notes.md](docs/02_method_notes.md)
-- 기록: [docs/decisions.md](docs/decisions.md) (결정, D-001~D-018) · [docs/worklog.md](docs/worklog.md) (작업)
+- 기록: [docs/decisions.md](docs/decisions.md) (결정, D-001~D-021) · [docs/worklog.md](docs/worklog.md) (작업)
 - **결과 보고서**: [reports/report.md](reports/report.md) · **결과 시각화 페이지**: https://pyj321.github.io/kamp-anomaly-detection/
 
 ## 결과 요약
 
-시험 구간(344로트, 이상 20개) 기준. 네 방법 다 재현율 1.0(놓친 이상 0건) — 차이는 오탐 수에서 난다.
+시험 구간(344로트, 이상 20개) 기준. 네 방법 다 재현율 1.0(놓친 이상 0건) — 차이는 오탐 수에서 난다. **이 표는 하나의 분할(기본 분할) 결과다** — 날짜 기준으로 분할을 바꾸면 순위가 뒤집힌다(report.md 6.4절).
 
 | 방법 | F1 | 정밀도 | 재현율 | 예측(TP+FP) |
 |---|---|---|---|---|
-| **규칙 — 로트 평균 온도** | **1.000** | **1.000** | 1.0 | 20(20+0) |
+| 규칙 — 로트 평균 온도 | 1.000 | 1.000 | 1.0 | 20(20+0) |
 | 규칙 — 로트 평균 전류 | 0.976 | 0.952 | 1.0 | 21(20+1) |
 | IsolationForest | 0.976 | 0.952 | 1.0 | 21(20+1) |
 | 오토인코더 | 0.851 | 0.741 | 1.0 | 27(20+7) |
 
-**실제 데이터에서는 가장 단순한 규칙이 가장 정확했다** — 이상 로트는 온도·전류가 정상군과 전혀 안 겹치는 별개의 운전 상태였기 때문이다. 그래서 모델의 역할을 "방향을 모르는 변화까지 감시하는 것"으로 다시 정의하고, 합성 이상 주입으로 그 역할을 검증했다 — IsolationForest·오토인코더는 규칙이 설계되지 않은 방향(전류 **상승**, 실제 이상과 반대 방향)의 변화도 잡아냈지만, 모양(기울기)만 바뀌는 변화에는 둔감했다. 자세한 수치와 오류 분석, 변형 실험, 운영 구조는 [reports/report.md](reports/report.md) 참고.
+**네 방법 모두 모든 분할에서 이상을 하나도 놓치지 않았다(재현율 1.0).** 이상 로트는 전체 1,419로트에서 정상과 한 번도 겹치지 않는다(온도 간격 약 43℃). 오탐 수는 분할과 임계값 방식에 따라 달라져서, 실제 데이터만으로는 방법 간 우열을 가릴 수 없다 — 그래서 방법 비교는 합성 이상 실험으로 했다. 알려진 방향의 약한 변화에는 규칙이 가장 민감했고, 규칙이 정하지 않은 방향의 변화(전류 **상승**, 실제 이상과 반대 방향)는 IsolationForest·오토인코더만 잡았다. 다만 모양(기울기)만 바뀌는 변화에는 둘 다 둔감했다. 자세한 수치와 분할·임계값 점검, 오류 분석, 변형 실험, 운영 구조는 [reports/report.md](reports/report.md) 참고.
 
 ## 빠른 시작 (macOS)
 
@@ -55,6 +55,7 @@ make stress          # 합성 이상 스트레스 테스트 (유형×크기×모
 make variant-check   # 오토인코더 변형 실험
 make score DAY=2021-10-27   # 하루치 점수 매기기
 make replay          # 라벨 없는 재생 모니터링 (날짜별 기준 점검 신호)
+make figures         # 보고서 그림 다시 그리기 (지금 기본값 기준)
 ```
 
 PostgreSQL(Docker)은 **선택 사항이고 이번 결과에는 쓰지 않았습니다** — 전부 `load-nodb`(parquet만)로 재현했습니다. 쓰려면 `cp .env.example .env` 후 `make db-up && make schema`, 적재는 `make load`.
@@ -88,7 +89,8 @@ kamp/
 │   ├── run_experiment.py   실험 한 번: 분할→윈도→모델→임계값→평가→저장, fit_models() 공용 학습
 │   ├── stress_test.py      합성 이상 스트레스 테스트 (make stress)
 │   ├── variant_check.py    오토인코더 변형 실험 (make variant-check)
-│   └── score_day.py        추론 경로 — 하루치 점수 매기기, 라벨 없는 재생 (make score, make replay)
+│   ├── score_day.py        추론 경로 — 하루치 점수 매기기, 라벨 없는 재생 (make score, make replay)
+│   └── make_figures.py     보고서 그림 다시 그리기 (make figures)
 ├── tests/                  완료 기준 — `make test`로 전부 통과 확인
 ├── models/ · results/      학습된 모델(git 제외) · 실험 결과표(runs.csv 등은 커밋)
 └── reports/                품질 리포트, 결과 보고서(report.md), 그림
