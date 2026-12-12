@@ -1,306 +1,246 @@
 <meta charset="utf-8">
 <title>설비 이상탐지</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
   :root{
-    --page:#f9f9f7; --surface:#fcfcfb; --ink:#0b0b0b; --ink-2:#52514e; --ink-muted:#898781;
-    --grid:#e1e0d9; --axis:#c3c2b7; --border:rgba(11,11,11,0.10);
-    --blue:#2a78d6; --orange:#eb6834; --good:#0ca30c; --warning:#c98100; --critical:#d03b3b;
-    --sans:"IBM Plex Sans",-apple-system,"Segoe UI",sans-serif;
-    --disp:"Big Shoulders Display",var(--sans);
-    --chart-sans:system-ui,-apple-system,"Segoe UI",sans-serif;
-    --mono:"IBM Plex Mono",ui-monospace,monospace;
+    --page:#ffffff; --ink:#1a1a1a; --ink-2:#3d3d3d; --ink-muted:#6b6b6b;
+    --border:#dcdcdc; --grid:#ebebeb; --axis:#c2c2c2;
+    --blue:#1a6fc4; --orange:#c2571f; --good:#2e7d32; --critical:#c0392b;
+    --sans:-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
   }
   @media (prefers-color-scheme: dark){
     :root:not([data-theme="light"]){
-      --page:#0d0d0d; --surface:#1a1a19; --ink:#ffffff; --ink-2:#c3c2b7; --ink-muted:#898781;
-      --grid:#2c2c2a; --axis:#383835; --border:rgba(255,255,255,0.10);
-      --blue:#3987e5; --orange:#d95926; --good:#0ca30c; --warning:#c98100; --critical:#d03b3b;
+      --page:#15181c; --ink:#e8e8e8; --ink-2:#c8c8c8; --ink-muted:#9a9a9a;
+      --border:#36393e; --grid:#2b2e33; --axis:#4a4d53;
+      --blue:#5aa3e8; --orange:#e08a52; --good:#6cc070; --critical:#e06c5c;
     }
   }
   :root[data-theme="dark"]{
-    --page:#0d0d0d; --surface:#1a1a19; --ink:#ffffff; --ink-2:#c3c2b7; --ink-muted:#898781;
-    --grid:#2c2c2a; --axis:#383835; --border:rgba(255,255,255,0.10);
-    --blue:#3987e5; --orange:#d95926; --good:#0ca30c; --warning:#c98100; --critical:#d03b3b;
+    --page:#15181c; --ink:#e8e8e8; --ink-2:#c8c8c8; --ink-muted:#9a9a9a;
+    --border:#36393e; --grid:#2b2e33; --axis:#4a4d53;
+    --blue:#5aa3e8; --orange:#e08a52; --good:#6cc070; --critical:#e06c5c;
   }
 
   *{box-sizing:border-box;}
   /* 한글은 기본값(word-break:normal)에서 CJK로 취급돼 띄어쓰기와 무관하게 글자 단위로
-     줄이 끊긴다("까지" → "까/지"). keep-all로 어절 단위로만 끊고, 끊을 수 없는 긴 문자열
-     (URL·긴 영문)은 overflow-wrap으로 넘침만 막는다. */
-  body{margin:0; background:var(--page); color:var(--ink); font-family:var(--sans); line-height:1.55;
-    padding:0 20px; padding-block:0 72px;
+     줄이 끊긴다("까지" → "까/지"). keep-all로 어절 단위로만 끊고, 끊을 수 없는 긴 문자열은
+     overflow-wrap으로 넘침만 막는다. */
+  body{margin:0; background:var(--page); color:var(--ink); font-family:var(--sans);
+    font-size:16px; line-height:1.7; padding:0 20px; padding-block:40px 72px;
     word-break:keep-all; overflow-wrap:break-word; text-wrap:pretty;}
-  main{max-width:980px; margin:0 auto;}
-  h1,h2,h3{text-wrap:balance; margin:0;}
-  p{margin:0;}
+  main{max-width:760px; margin:0 auto;}
+  p{margin:0 0 14px;}
   a{color:var(--blue);}
-  code{font-family:var(--mono); font-size:0.92em; background:var(--surface); border:1px solid var(--border); border-radius:3px; padding:1px 5px;}
-  .mono{font-family:var(--mono); font-variant-numeric:tabular-nums;}
+  b, strong{font-weight:600;}
 
-  /* ---------- Hero ---------- */
-  .hero{padding:56px 0 36px; border-bottom:1px solid var(--border);}
-  .eyebrow{font-family:var(--disp); font-weight:700; font-size:13px; letter-spacing:.11em;
-    text-transform:uppercase; color:var(--ink-muted); margin:0 0 14px;}
-  .hero h1{font-family:var(--disp); font-weight:800; font-size:clamp(30px,5.4vw,52px); letter-spacing:-.01em; line-height:1.08;}
-  .hero h1 em{font-style:normal; color:var(--blue);}
-  .subtitle{font-family:var(--disp); font-weight:600; font-size:clamp(15px,2.1vw,19px); color:var(--ink-2); margin:12px 0 0;
-    text-wrap:balance; max-width:48ch;}
-  .dek{font-size:17px; color:var(--ink-2); max-width:64ch; margin:16px 0 0;}
-  .dek.note{font-size:14.5px; color:var(--ink-muted); margin-top:12px;}
-  .dek.note b{color:var(--ink-2); font-weight:600;}
-  .hero-stats{display:flex; gap:0; margin-top:34px; border-top:1px solid var(--border); flex-wrap:wrap;}
-  .hstat{flex:1 1 200px; padding:18px 22px 4px 0; border-right:1px solid var(--border); margin-right:22px;}
-  .hstat:last-child{border-right:none;}
-  .hstat .v{font-family:var(--disp); font-weight:800; font-size:34px; color:var(--ink); display:block; line-height:1;}
-  .hstat .l{font-size:13px; color:var(--ink-2); display:block; margin-top:6px; max-width:26ch;}
+  h1{font-size:28px; font-weight:700; line-height:1.35; margin:0 0 6px; text-wrap:balance;}
+  h2{font-size:20px; font-weight:600; line-height:1.4; margin:40px 0 12px;
+     padding-top:18px; border-top:1px solid var(--border); text-wrap:balance;}
+  h3{font-size:16px; font-weight:600; margin:0 0 4px;}
 
-  section{margin-top:58px;}
-  .section-head{display:flex; align-items:baseline; gap:12px; margin-bottom:8px;}
-  .section-num{font-family:var(--mono); color:var(--ink-muted); font-size:13px;}
-  h2{font-family:var(--disp); font-weight:700; font-size:25px; letter-spacing:-.005em;}
-  .lede{font-size:14.5px; color:var(--ink-2); max-width:70ch; margin:10px 0 22px;}
-  .lede + .lede{margin-top:-12px;}
+  .eyebrow{font-size:13px; color:var(--ink-muted); margin:0 0 8px;}
+  .subtitle{font-size:16px; color:var(--ink-muted); margin:0 0 18px;}
+  .note{font-size:15px; color:var(--ink-muted);}
 
-  /* ---------- stat strip ---------- */
-  .stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); border-top:1px solid var(--border); border-bottom:1px solid var(--border);}
-  .stat{padding:16px 16px 16px 0; border-left:1px solid var(--border); padding-left:16px;}
-  .stat:first-child{border-left:none; padding-left:0;}
-  .stat .n{font-family:var(--mono); font-weight:500; font-size:22px; color:var(--ink); display:block;}
-  .stat .n.accent{color:var(--critical);}
-  .stat .n.good{color:var(--good);}
-  .stat .l{font-size:12px; color:var(--ink-muted); margin-top:4px; display:block;}
+  ol.summary{margin:0 0 16px; padding-left:22px;}
+  ol.summary li{margin-bottom:8px;}
+  ul.plain{margin:0 0 16px; padding-left:22px;}
+  ul.plain li{margin-bottom:6px;}
 
-  /* ---------- chart card ---------- */
-  .card{background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:20px 22px 18px;}
+  /* ---------- charts ---------- */
+  .block{border:1px solid var(--border); border-radius:3px; padding:16px 16px 12px; margin:0 0 16px;}
   .chart-wrap{overflow-x:auto;}
-  .chart-wrap svg{display:block; min-width:640px;}
-  .chart-wrap svg.wide{min-width:760px;}
-  .legend{display:flex; gap:18px; flex-wrap:wrap; margin:0 0 14px; font-size:12.5px; color:var(--ink-2);}
-  .legend span{display:inline-flex; align-items:center; gap:7px;}
-  .legend i{width:11px; height:11px; border-radius:2px; flex:none; display:inline-block;}
+  .chart-wrap svg{display:block; min-width:600px;}
+  .chart-wrap svg.wide{min-width:680px;}
+  .legend{display:flex; gap:16px; flex-wrap:wrap; margin:0 0 12px; font-size:14px; color:var(--ink-2);}
+  .legend span{display:inline-flex; align-items:center; gap:6px;}
+  .legend i{width:10px; height:10px; flex:none; display:inline-block;}
   .legend i.dot{border-radius:50%;}
-  .legend i.line{width:16px; height:2px; border-radius:1px;}
-  figcaption{font-size:12.5px; color:var(--ink-muted); margin-top:12px; max-width:68ch;}
-  svg text{font-family:var(--chart-sans);}
+  .legend i.line{width:15px; height:2px;}
+  figcaption{font-size:14px; color:var(--ink-muted); margin:10px 0 0;}
+  svg text{font-family:var(--sans);}
   .axis-line{stroke:var(--axis); stroke-width:1;}
   .grid-line{stroke:var(--grid); stroke-width:1;}
   .tick{fill:var(--ink-muted); font-size:11px;}
 
   #tooltip{
     position:fixed; pointer-events:none; z-index:50; background:var(--ink); color:var(--page);
-    font-family:var(--chart-sans); font-size:12px; padding:7px 10px; border-radius:4px; line-height:1.5;
+    font-family:var(--sans); font-size:13px; padding:6px 9px; border-radius:3px; line-height:1.5;
     opacity:0; transform:translate(-50%,-110%); transition:opacity .08s; white-space:nowrap;
   }
-  #tooltip b{font-family:var(--mono);}
 
   /* ---------- tables ---------- */
-  .table-wrap{overflow-x:auto;}
-  table.data{width:100%; min-width:460px; border-collapse:collapse; font-size:13.5px; margin-top:4px;}
-  table.data th, table.data td{text-align:right; padding:8px 10px; border-top:1px solid var(--border); white-space:nowrap;}
+  .table-wrap{overflow-x:auto; margin:0 0 14px;}
+  table.data{width:100%; min-width:460px; border-collapse:collapse; font-size:15px;
+    font-variant-numeric:tabular-nums;}
+  table.data th, table.data td{text-align:right; padding:7px 10px; border-bottom:1px solid var(--border);
+    white-space:nowrap;}
   table.data th:first-child, table.data td:first-child{text-align:left;}
-  table.data th{color:var(--ink-muted); font-weight:600; font-size:11px; text-transform:uppercase; letter-spacing:.03em;}
-  table.data td{font-family:var(--mono); font-variant-numeric:tabular-nums;}
-  table.data tr:first-child td, table.data tr:first-child th{border-top:none;}
-  td.hit{color:var(--good); font-weight:600;}
+  table.data th{color:var(--ink-2); font-weight:600; border-bottom:1px solid var(--axis);}
+  td.hit{font-weight:600;}
   td.miss{color:var(--ink-muted);}
 
-  /* ---------- pipeline (HTML/CSS, 모바일에서 세로 배치) ---------- */
-  .pipe{display:flex; align-items:stretch; gap:0; flex-wrap:nowrap;}
-  .pipe-step{flex:1 1 0; background:var(--surface); border:1px solid var(--border); border-radius:6px;
-    padding:14px 14px; min-width:0;}
-  .pipe-step h3{font-size:13.5px; font-weight:600; margin:0 0 6px;}
-  .pipe-step p{font-size:11.5px; color:var(--ink-2); line-height:1.5; margin:0;}
-  .pipe-arrow{flex:0 0 auto; display:flex; align-items:center; justify-content:center; padding:0 6px;
-    color:var(--ink-muted); font-size:18px;}
-  @media (max-width:760px){
-    .pipe{flex-direction:column;}
-    .pipe-arrow{transform:rotate(90deg); padding:2px 0;}
-  }
+  /* ---------- pipeline ---------- */
+  .pipe-wrap{margin:0 0 16px;}
+  .pipe{display:flex; flex-wrap:wrap; align-items:stretch; gap:6px;}
+  .pipe-step{flex:1 1 128px; border:1px solid var(--border); border-radius:3px; padding:10px 11px; min-width:0;}
+  .pipe-step h3{font-size:14px; margin:0 0 4px;}
+  .pipe-step p{font-size:13px; color:var(--ink-2); line-height:1.6; margin:0;}
+  .pipe-arrow{flex:0 0 auto; display:flex; align-items:center; color:var(--ink-muted); font-size:15px;}
 
-  /* ---------- limits / plain lists ---------- */
-  .limits{display:grid; grid-template-columns:1fr; gap:0;}
-  .limit{padding:14px 0; border-top:1px solid var(--border); font-size:14px; color:var(--ink-2);}
-  .limit:first-child{border-top:none;}
-  .limit b{color:var(--ink); font-weight:600;}
-  .principle-list{list-style:none; padding:0; margin:16px 0 0; display:flex; flex-direction:column; gap:8px; max-width:72ch;}
-  .principle-list li{font-size:13px; color:var(--ink-2); padding-left:22px; position:relative;}
-  .principle-list li::before{content:"✓"; position:absolute; left:0; top:0; color:var(--good); font-weight:700;}
-  .principle-list b{color:var(--ink); font-weight:600;}
+  /* ---------- limits ---------- */
+  ul.limits{margin:0; padding-left:22px;}
+  ul.limits li{margin-bottom:10px; color:var(--ink-2);}
+  ul.limits b{color:var(--ink);}
 
-  footer{margin-top:64px; padding-top:22px; border-top:1px solid var(--border);}
-  .chips{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:18px;}
-  .chip{font-family:var(--mono); font-size:11.5px; color:var(--ink-2); border:1px solid var(--border); border-radius:20px; padding:4px 11px;}
-  footer p{font-size:12.5px; color:var(--ink-muted); margin:6px 0;}
+  footer{margin-top:44px; padding-top:18px; border-top:1px solid var(--border);
+    font-size:14px; color:var(--ink-muted);}
+  footer p{margin:0 0 6px;}
   footer a{color:var(--ink-2);}
 
   @media (max-width:560px){
-    .hstat{flex:1 1 44%; margin-right:0; border-right:none; padding-right:0;}
-    .stats{grid-template-columns:repeat(2,1fr);}
+    body{font-size:15px;}
+    h1{font-size:24px;}
+    h2{font-size:18px;}
+    .pipe{flex-direction:column;}
+    .pipe-arrow{justify-content:center; padding:2px 0;}
   }
 </style>
 
 <main>
 
-  <div class="hero">
-    <p class="eyebrow">개인 사이드 프로젝트</p>
-    <h1>제조 설비 센서 이상탐지</h1>
-    <p class="subtitle">KAMP <span style="white-space:nowrap">「장비이상 조기탐지 AI 데이터셋」을</span> 활용한 이상탐지 ML·데이터 분석 프로젝트</p>
-    <p class="dek">공장 설비 센서 시계열에서 이상 로트를 찾는 방법 네 가지(로트 요약 규칙 2개, IsolationForest, PyTorch 오토인코더)를 비교하고, 적재·품질 점검·스트레스 테스트·추론 경로까지 한 흐름으로 완성했다.</p>
-    <p class="dek">결과가 지나치게 좋아 원인부터 확인했다 — 이상 로트가 정상과 한 번도 겹치지 않는 데이터라 실제 데이터로는 방법 간 우열을 가릴 수 없었고, 그래서 방법 비교는 합성 이상 실험으로 했다.</p>
-    <p class="dek note"><b>새로 해 본 영역은 모델 학습과 평가.</b> 적재·품질 점검은 익숙한 영역이라 빠르게 끝내고, 시간 대부분을 모델과 평가 설계에 썼다.</p>
-    <div class="hero-stats">
-      <div class="hstat"><span class="v good">1.0 재현율</span><span class="l">네 방법·분할 4가지 모두 놓친 이상 0건</span></div>
-      <div class="hstat"><span class="v">+5%</span><span class="l">모델이 "미지 방향" 변화를 잡아낸 크기(전류 상승, 규칙엔 없는 방향)</span></div>
-      <div class="hstat"><span class="v">4단계</span><span class="l">품질 게이트 → 규칙 → 모델 → 설명으로 하루치 데이터를 판정</span></div>
+  <p class="eyebrow">개인 사이드 프로젝트</p>
+  <h1>제조 설비 센서 이상탐지</h1>
+  <p class="subtitle">KAMP <span style="white-space:nowrap">「장비이상 조기탐지 AI 데이터셋」을</span> 활용한 이상탐지 ML·데이터 분석 프로젝트</p>
+
+  <p>공장 설비 센서 시계열에서 이상 로트를 찾는 방법 네 가지(로트 요약 규칙 2개, IsolationForest, PyTorch 오토인코더)를 비교하고, 적재·품질 점검·스트레스 테스트·추론 경로까지 한 흐름으로 완성했다.</p>
+
+  <h2>요약</h2>
+  <ol class="summary">
+    <li>네 방법 모두 이상을 하나도 놓치지 않았지만(재현율 1.0), 이상과 정상이 약 43℃ 차이로 갈리는 데이터라 실제 데이터로는 우열을 가릴 수 없었다.</li>
+    <li>그래서 합성 이상으로 다시 비교했고, 규칙이 정하지 않은 방향의 변화(전류 5% 상승)는 모델만 잡았다.</li>
+    <li>품질 게이트 → 규칙 → 모델 → 설명 4단계로 하루치 데이터를 판정하는 구조를 만들었다.</li>
+  </ol>
+  <p class="note"><b>새로 해 본 영역은 모델 학습과 평가.</b> 적재·품질 점검은 익숙한 영역이라 빠르게 끝내고, 시간 대부분을 모델과 평가 설계에 썼다.</p>
+
+  <h2>1. 데이터</h2>
+  <p>전기도금 베이킹 공정의 열풍건조 설비에서 5초마다 찍은 온도·전류. "로트"(공정 1회, 180초) 하나가 분석의 최소 단위다.</p>
+  <p>이상 여부는 <b>데이터셋이 제공한 이상 로트 목록</b>을 그대로 라벨로 썼다 — 이 목록이 현장에서 어떤 절차로 만들어졌는지는 가이드북에 설명이 없어 단정하지 않는다.</p>
+  <p>원본 51,084행(5초 주기), 33일, 1,419로트(로트당 180초), 이상 로트 111개(7.8%).</p>
+  <p class="note">정상·이상 로트는 온도·전류가 겹치지 않는 완전히 다른 범위에 있다 — 온도가 오르고 전류가 떨어지는 별개의 운전 상태로 보인다(보고서 4절).</p>
+
+  <h2>2. 방법</h2>
+  <p>네 가지 방법을 같은 조건(검증 정상 점수 quantile q=0.99 임계값)으로 비교했다: 로트 평균 온도·전류를 그대로 쓰는 규칙 2개, IsolationForest, PyTorch 오토인코더(72→128→16→128→72).</p>
+  <div class="pipe-wrap">
+    <div class="pipe">
+      <div class="pipe-step"><h3>① 원본 데이터</h3><p>센서 CSV + 이상 로트 목록<br>1,419 로트</p></div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step"><h3>② 로트 윈도</h3><p>(date,process)로 묶음<br>36×2 텐서</p></div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step"><h3>③ 정상만 학습</h3><p>744 정상 로트<br>규칙 · IsolationForest · 오토인코더</p></div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step"><h3>④ 검증 — 임계값</h3><p>258로트<br>quantile q=0.99 (4방법 동일)</p></div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step"><h3>⑤ 시험 — 1회 평가</h3><p>344로트<br>F1·정밀도·재현율</p></div>
+    </div>
+  </div>
+  <ul class="plain">
+    <li><b>시간순 분할</b> — 학습 19일 → 검증 6일 → 시험 8일, 랜덤 셔플 없음</li>
+    <li><b>정규화는 학습 구간 통계로만</b> — 검증·시험엔 그대로 적용, 미래 정보 누수 차단</li>
+    <li><b>임계값은 검증 구간에서만, 시험은 단 1회</b> — 네 방법 모두 같은 규칙으로 정함</li>
+  </ul>
+  <div class="block">
+    <div class="legend">
+      <span><i class="line" style="background:var(--blue)"></i>학습 손실</span>
+      <span><i class="line" style="background:var(--orange)"></i>홀드아웃 손실</span>
+    </div>
+    <div class="chart-wrap"><svg class="wide" id="chart-train" width="100%" viewBox="0 0 900 190"></svg></div>
+    <figcaption>오토인코더 학습 손실(PyTorch) — 정상 로트만으로 50epoch 학습했다.</figcaption>
+  </div>
+
+  <h2>3. 결과 — 네 방법 비교</h2>
+  <p>시험 구간(344로트, 이상 20개). 네 방법 다 재현율 1.0 — 놓친 이상은 0건. 차이는 전부 오탐 수에서 난다.</p>
+  <div class="block">
+    <div class="legend">
+      <span><i style="background:var(--good)"></i>규칙 — 온도</span>
+      <span><i style="background:#6aa84f"></i>규칙 — 전류</span>
+      <span><i style="background:var(--blue)"></i>IsolationForest</span>
+      <span><i style="background:var(--orange)"></i>오토인코더</span>
+    </div>
+    <div class="chart-wrap"><svg id="chart-compare" width="100%" viewBox="0 0 640 240"></svg></div>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>방법</th><th>시험 예측(TP+FP)</th><th>F1</th><th>정밀도</th><th>재현율</th></tr></thead>
+        <tbody id="compare-table"></tbody>
+      </table>
     </div>
   </div>
 
-  <section>
-    <div class="section-head"><span class="section-num">01</span><h2>데이터</h2></div>
-    <p class="lede">전기도금 베이킹 공정의 열풍건조 설비에서 5초마다 찍은 온도·전류. "로트"(공정 1회, 180초) 하나가 분석의 최소 단위다.</p>
-    <p class="lede">이상 여부는 <b>데이터셋이 제공한 이상 로트 목록</b>을 그대로 라벨로 썼다 — 이 목록이 현장에서 어떤 절차로 만들어졌는지는 가이드북에 설명이 없어 단정하지 않는다.</p>
-    <div class="stats">
-      <div class="stat"><span class="n">51,084</span><span class="l">원본 행 (5초 주기)</span></div>
-      <div class="stat"><span class="n">33</span><span class="l">수집 일수</span></div>
-      <div class="stat"><span class="n">1,419</span><span class="l">로트 (= 공정 1회, 180초)</span></div>
-      <div class="stat"><span class="n accent">111 · 7.8%</span><span class="l">이상 로트</span></div>
+  <h2>4. 왜 1.0인가</h2>
+  <p>재현율 1.0이 모델이 뛰어나서 나온 값인지 확인했다. 세 가지가 나왔다.</p>
+  <ul class="plain">
+    <li><b>겹치지 않는 데이터</b> — 전체 1,419로트에서 정상과 이상의 로트 평균 온도가 <b>약 43℃ 차이</b>로 한 번도 겹치지 않는다.</li>
+    <li><b>날짜를 다르게 나누면 순위가 바뀐다</b> — 학습·시험 구간을 다르게 잘라 다시 시험해 보니 오탐 수 순위가 뒤집혔다(규칙이 가장 나쁜 경우도 있었다).</li>
+    <li><b>임계값 위치가 오탐을 만든다</b> — 임계값을 정상과 이상의 중간에 두면 네 방법 모두 오탐이 0이 된다.</li>
+  </ul>
+  <div class="block">
+    <div class="legend">
+      <span><i class="dot" style="background:var(--good)"></i>정상 (324로트)</span>
+      <span><i class="dot" style="background:var(--critical)"></i>이상 (20로트)</span>
+      <span><i class="line" style="background:var(--ink-muted)"></i>오토인코더 임계값</span>
     </div>
-    <figcaption style="margin-top:14px;">정상·이상 로트는 온도·전류가 겹치지 않는 완전히 다른 범위에 있다 — 온도가 오르고 전류가 떨어지는 별개의 운전 상태로 보인다(보고서 4절).</figcaption>
-  </section>
+    <div class="chart-wrap"><svg class="wide" id="chart-scores" width="100%" viewBox="0 0 900 320"></svg></div>
+    <figcaption>시험 구간 전체 로트의 오토인코더 복원오차(로그 눈금). 정상은 0.1 근처에 모여 있고 이상은 100 위에 따로 떨어져 있다 — 임계값을 그 사이 어디에 두느냐가 오탐 수를 정한다.</figcaption>
+  </div>
+  <p><b>1.0은 데이터 특성이고, 오탐 차이는 임계값 위치에서 나온다.</b> 그래서 방법 간 비교는 실제 데이터가 아니라 합성 이상 실험(5절)으로 했다. 자세한 확인 과정은 <a href="https://github.com/pyj321/kamp-anomaly-detection/blob/main/reports/report.md" target="_blank" rel="noopener">보고서 6절</a>에 있다.</p>
 
-  <section>
-    <div class="section-head"><span class="section-num">02</span><h2>방법</h2></div>
-    <p class="lede">네 가지 방법을 같은 조건(검증 정상 점수 quantile q=0.99 임계값)으로 비교했다: 로트 평균 온도·전류를 그대로 쓰는 규칙 2개, IsolationForest, PyTorch 오토인코더(72→128→16→128→72).</p>
-    <div class="card">
-      <div class="pipe">
-        <div class="pipe-step"><h3>① 원본 데이터</h3><p>센서 CSV + 이상 로트 목록<br><span class="mono" style="font-size:11px">1,419 로트</span></p></div>
-        <div class="pipe-arrow">→</div>
-        <div class="pipe-step"><h3>② 로트 윈도</h3><p>(date,process)로 묶음<br><span class="mono" style="font-size:11px">36×2 텐서</span></p></div>
-        <div class="pipe-arrow">→</div>
-        <div class="pipe-step"><h3>③ 정상만 학습</h3><p>744 정상 로트<br>규칙 · IsolationForest · 오토인코더</p></div>
-        <div class="pipe-arrow">→</div>
-        <div class="pipe-step"><h3>④ 검증 — 임계값</h3><p>258로트<br>quantile q=0.99 (4방법 동일)</p></div>
-        <div class="pipe-arrow">→</div>
-        <div class="pipe-step"><h3>⑤ 시험 — 1회 평가</h3><p>344로트<br>F1·정밀도·재현율</p></div>
-      </div>
-    </div>
-    <ul class="principle-list">
-      <li><b>시간순 분할</b> — 학습 19일 → 검증 6일 → 시험 8일, 랜덤 셔플 없음</li>
-      <li><b>정규화는 학습 구간 통계로만</b> — 검증·시험엔 그대로 적용, 미래 정보 누수 차단</li>
-      <li><b>임계값은 검증 구간에서만, 시험은 단 1회</b> — 네 방법 모두 같은 규칙으로 정함</li>
-    </ul>
-    <div class="card" style="margin-top:20px;">
-      <div class="legend">
-        <span><i class="line" style="background:var(--blue)"></i>학습 손실</span>
-        <span><i class="line" style="background:var(--orange)"></i>홀드아웃 손실</span>
-      </div>
-      <div class="chart-wrap"><svg class="wide" id="chart-train" width="100%" viewBox="0 0 900 190"></svg></div>
-      <figcaption>오토인코더 학습 손실(PyTorch) — 정상 로트만으로 50epoch 학습했다.</figcaption>
-    </div>
-  </section>
+  <h2>5. 합성 이상 실험</h2>
+  <p>실제 데이터로 우열을 가릴 수 없으니, 시험 구간 <b>정상 로트의 복사본</b>에 합성 이상(실제 데이터 아님)을 주입해 유형×크기별 탐지율이 50%를 처음 넘는 크기를 비교했다.</p>
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th>유형</th><th>규칙·온도</th><th>규칙·전류</th><th>IsolationForest</th><th>오토인코더</th></tr></thead>
+      <tbody>
+        <tr><td>① 온도 레벨 상승</td><td class="hit">+1℃</td><td class="miss">못 넘음</td><td>+5℃</td><td>+5℃</td></tr>
+        <tr><td>② 순간 튐(1·2·4지점)</td><td class="hit">4지점×+10℃</td><td class="miss">못 넘음</td><td class="miss">못 넘음</td><td class="hit">4지점×+10℃</td></tr>
+        <tr><td>③a 전류 하락(실제 방향)</td><td class="miss">못 넘음</td><td class="hit">-5%</td><td class="miss">못 넘음</td><td>-5%</td></tr>
+        <tr><td>③b 전류 상승(반대·미지 방향)</td><td class="miss">못 넘음</td><td class="miss">못 넘음</td><td class="hit">+5%</td><td class="hit">+5%</td></tr>
+        <tr><td>④ 기울기만 변화(평균 유지)</td><td class="miss">못 넘음</td><td class="miss">못 넘음</td><td class="miss">못 넘음(최대 32%)</td><td class="miss">못 넘음(최대 25%)</td></tr>
+        <tr><td>⑤ 고착·결측</td><td colspan="4" style="text-align:center; color:var(--ink-muted)">품질 게이트가 전담 (6절)</td></tr>
+        <tr><td>⑥ 실제 이상의 약한 버전</td><td class="hit">α=0.03</td><td>α=0.03</td><td>α=0.05</td><td>α=0.1</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note"><b>핵심은 ③b다.</b> 전류가 실제 이상과 반대로 "상승"하는, 규칙이 전혀 설계되지 않은 방향의 변화를 모델만 잡아낸다 — 어느 센서가 어느 방향이어야 이상인지 미리 정해두지 않은 감시다.</p>
+  <p class="note">반면 ④(모양만 변화)는 완전히 평탄화해도 네 방법 모두 못 잡았고, ⑥(약한 이상)에서는 오토인코더가 가장 복잡한 모델인데도 가장 둔감했다.</p>
+  <p class="note">α는 실제 이상(학습 구간 이상·정상 평균 차이)을 몇 배로 줄였는지를 뜻한다 — α=0.1이면 온도 약 +4.6℃.</p>
+  <p class="note">오토인코더는 정규화 통계를 정상 로트만으로 다시 구해 시험 F1이 0.784 → 0.851로 올랐다.</p>
 
-  <section>
-    <div class="section-head"><span class="section-num">03</span><h2>결과 — 네 방법 비교</h2></div>
-    <p class="lede">시험 구간(344로트, 이상 20개). 네 방법 다 재현율 1.0 — 놓친 이상은 0건. 차이는 전부 오탐 수에서 난다.</p>
-    <div class="card">
-      <div class="legend">
-        <span><i style="background:var(--good)"></i>규칙 — 온도</span>
-        <span><i style="background:#6aa84f"></i>규칙 — 전류</span>
-        <span><i style="background:var(--blue)"></i>IsolationForest</span>
-        <span><i style="background:var(--orange)"></i>오토인코더</span>
-      </div>
-      <div class="chart-wrap"><svg id="chart-compare" width="100%" viewBox="0 0 640 240"></svg></div>
-      <div class="table-wrap">
-        <table class="data">
-          <thead><tr><th>방법</th><th>시험 예측(TP+FP)</th><th>F1</th><th>정밀도</th><th>재현율</th></tr></thead>
-          <tbody id="compare-table"></tbody>
-        </table>
-      </div>
+  <h2>6. 운영 — 품질 게이트 → 규칙 → 모델 → 설명</h2>
+  <p>현장에 적용한다면 판정은 4단계를 거친다.</p>
+  <div class="pipe-wrap">
+    <div class="pipe">
+      <div class="pipe-step"><h3>1. 품질 게이트</h3><p>결측·고착이면 모델에 안 넘기고 판정 보류. <b>일부러 결측을 넣어 시험하다가, 결측 로트가 "정상"으로 조용히 통과하던 버그를 찾아 막았다.</b></p></div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step"><h3>2. 규칙 경고</h3><p>온도 상승 또는 전류 하락 — 알려진 이상 패턴</p></div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step"><h3>3. 모델 경고</h3><p>IsolationForest 또는 오토인코더 — 방향 모르는 변화 감시</p></div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step"><h3>4. 설명</h3><p>규칙이면 어떤 규칙, 오토인코더면 "어느 센서, 몇 초 지점"</p></div>
     </div>
-  </section>
+  </div>
+  <p class="note">이상 사례가 쌓이면 임계값을 다시 잡는다 — 지금 오탐은 모델의 한계가 아니라 임계값 위치의 결과이기 때문이다(4절).</p>
 
-  <section>
-    <div class="section-head"><span class="section-num">04</span><h2>왜 1.0인가</h2></div>
-    <p class="lede">재현율 1.0이 모델이 뛰어나서 나온 값인지 확인했다. 세 가지가 나왔다.</p>
-    <ul class="principle-list">
-      <li><b>겹치지 않는 데이터</b> — 전체 1,419로트에서 정상과 이상의 로트 평균 온도가 <b>약 43℃ 차이</b>로 한 번도 겹치지 않는다.</li>
-      <li><b>날짜를 다르게 나누면 순위가 바뀐다</b> — 학습·시험 구간을 다르게 잘라 다시 시험해 보니 오탐 수 순위가 뒤집혔다(규칙이 가장 나쁜 경우도 있었다).</li>
-      <li><b>임계값 위치가 오탐을 만든다</b> — 임계값을 정상과 이상의 중간에 두면 네 방법 모두 오탐이 0이 된다.</li>
-    </ul>
-    <div class="card" style="margin-top:20px;">
-      <div class="legend">
-        <span><i class="dot" style="background:var(--good)"></i>정상 (324로트)</span>
-        <span><i class="dot" style="background:var(--critical)"></i>이상 (20로트)</span>
-        <span><i class="line" style="background:var(--ink-muted)"></i>오토인코더 임계값</span>
-      </div>
-      <div class="chart-wrap"><svg class="wide" id="chart-scores" width="100%" viewBox="0 0 900 320"></svg></div>
-      <figcaption>시험 구간 전체 로트의 오토인코더 복원오차(로그 눈금). 정상은 0.1 근처에 모여 있고 이상은 100 위에 따로 떨어져 있다 — 임계값을 그 사이 어디에 두느냐가 오탐 수를 정한다.</figcaption>
-    </div>
-    <p class="lede" style="margin-top:22px;"><b>1.0은 데이터 특성이고, 오탐 차이는 임계값 위치에서 나온다.</b> 그래서 방법 간 비교는 실제 데이터가 아니라 합성 이상 실험(05절)으로 했다. 자세한 확인 과정은 <a href="https://github.com/pyj321/kamp-anomaly-detection/blob/main/reports/report.md" target="_blank" rel="noopener">보고서 6절</a>에 있다.</p>
-  </section>
-
-  <section>
-    <div class="section-head"><span class="section-num">05</span><h2>합성 이상 실험</h2></div>
-    <p class="lede">실제 데이터로 우열을 가릴 수 없으니, 시험 구간 <b>정상 로트의 복사본</b>에 합성 이상(실제 데이터 아님)을 주입해 유형×크기별 탐지율이 50%를 처음 넘는 크기를 비교했다.</p>
-    <div class="card">
-      <div class="table-wrap">
-        <table class="data">
-          <thead><tr><th>유형</th><th>규칙·온도</th><th>규칙·전류</th><th>IsolationForest</th><th>오토인코더</th></tr></thead>
-          <tbody>
-            <tr><td>① 온도 레벨 상승</td><td class="hit">+1℃</td><td class="miss">못 넘음</td><td>+5℃</td><td>+5℃</td></tr>
-            <tr><td>② 순간 튐(1·2·4지점)</td><td class="hit">4지점×+10℃</td><td class="miss">못 넘음</td><td class="miss">못 넘음</td><td class="hit">4지점×+10℃</td></tr>
-            <tr><td>③a 전류 하락(실제 방향)</td><td class="miss">못 넘음</td><td class="hit">-5%</td><td class="miss">못 넘음</td><td>-5%</td></tr>
-            <tr><td>③b 전류 상승(반대·미지 방향)</td><td class="miss">못 넘음</td><td class="miss">못 넘음</td><td class="hit">+5%</td><td class="hit">+5%</td></tr>
-            <tr><td>④ 기울기만 변화(평균 유지)</td><td class="miss">못 넘음</td><td class="miss">못 넘음</td><td class="miss">못 넘음(최대 32%)</td><td class="miss">못 넘음(최대 25%)</td></tr>
-            <tr><td>⑤ 고착·결측</td><td colspan="4" style="text-align:center; color:var(--ink-muted)">품질 게이트가 전담 (06절)</td></tr>
-            <tr><td>⑥ 실제 이상의 약한 버전</td><td class="hit">α=0.03</td><td>α=0.03</td><td>α=0.05</td><td>α=0.1</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-    <figcaption><b>핵심은 ③b다.</b> 전류가 실제 이상과 반대로 "상승"하는, 규칙이 전혀 설계되지 않은 방향의 변화를 모델만 잡아낸다 — 어느 센서가 어느 방향이어야 이상인지 미리 정해두지 않은 감시다.</figcaption>
-    <figcaption>반면 ④(모양만 변화)는 완전히 평탄화해도 네 방법 모두 못 잡았고, ⑥(약한 이상)에서는 오토인코더가 가장 복잡한 모델인데도 가장 둔감했다.</figcaption>
-    <figcaption>α는 실제 이상(학습 구간 이상·정상 평균 차이)을 몇 배로 줄였는지를 뜻한다 — α=0.1이면 온도 약 +4.6℃.</figcaption>
-    <figcaption>오토인코더는 정규화 통계를 정상 로트만으로 다시 구해 시험 F1이 0.784 → 0.851로 올랐다.</figcaption>
-  </section>
-
-  <section>
-    <div class="section-head"><span class="section-num">06</span><h2>운영 — 품질 게이트 → 규칙 → 모델 → 설명</h2></div>
-    <p class="lede">현장에 적용한다면 판정은 4단계를 거친다.</p>
-    <div class="card">
-      <div class="pipe">
-        <div class="pipe-step"><h3>1. 품질 게이트</h3><p>결측·고착이면 모델에 안 넘기고 판정 보류. <b>일부러 결측을 넣어 시험하다가, 결측 로트가 "정상"으로 조용히 통과하던 버그를 찾아 막았다.</b></p></div>
-        <div class="pipe-arrow">→</div>
-        <div class="pipe-step"><h3>2. 규칙 경고</h3><p>온도 상승 또는 전류 하락 — 알려진 이상 패턴</p></div>
-        <div class="pipe-arrow">→</div>
-        <div class="pipe-step"><h3>3. 모델 경고</h3><p>IsolationForest 또는 오토인코더 — 방향 모르는 변화 감시</p></div>
-        <div class="pipe-arrow">→</div>
-        <div class="pipe-step"><h3>4. 설명</h3><p>규칙이면 어떤 규칙, 오토인코더면 "어느 센서, 몇 초 지점"</p></div>
-      </div>
-    </div>
-    <figcaption>이상 사례가 쌓이면 임계값을 다시 잡는다 — 지금 오탐은 모델의 한계가 아니라 임계값 위치의 결과이기 때문이다(04절).</figcaption>
-  </section>
-
-  <section>
-    <div class="section-head"><span class="section-num">07</span><h2>한계와 다음 단계</h2></div>
-    <div class="limits">
-      <p class="limit"><b>규모.</b> 설비 1대, 33일치(1,419로트)뿐이라 계절·설비 노후화에 따른 변화는 확인할 수 없다.</p>
-      <p class="limit"><b>라벨 출처를 모른다.</b> 이상 로트 목록이 어떤 절차로 만들어졌는지 가이드북에 설명이 없다.</p>
-      <p class="limit"><b>모양 변화를 못 잡는다.</b> 평균은 그대로 두고 기울기만 바꾸면 네 방법 모두 절반을 못 넘겼다.</p>
-      <p class="limit"><b>시험 이상이 20개뿐이다.</b> 표본이 작아 지금 수치를 그대로 일반화하기 어렵다.</p>
-      <p class="limit"><b>전조가 보이지 않는다.</b> 이상 직전 로트에서 전조가 보이지 않아, 미리 알아채는 조기탐지는 확인하지 못했다 — 이 데이터로 확인한 것은 이상 "상태 판별"이다.</p>
-      <p class="limit"><b>다음 단계.</b> 가이드북이 쓰는 LSTM 오토인코더로 모양 변화를 잡을 수 있는지, 그리고 로트가 끝나기 전 몇 초 만에 판별할 수 있는지.</p>
-    </div>
-  </section>
+  <h2>7. 한계와 다음 단계</h2>
+  <ul class="limits">
+    <li><b>규모.</b> 설비 1대, 33일치(1,419로트)뿐이라 계절·설비 노후화에 따른 변화는 확인할 수 없다.</li>
+    <li><b>라벨 출처를 모른다.</b> 이상 로트 목록이 어떤 절차로 만들어졌는지 가이드북에 설명이 없다.</li>
+    <li><b>모양 변화를 못 잡는다.</b> 평균은 그대로 두고 기울기만 바꾸면 네 방법 모두 절반을 못 넘겼다.</li>
+    <li><b>시험 이상이 20개뿐이다.</b> 표본이 작아 지금 수치를 그대로 일반화하기 어렵다.</li>
+    <li><b>전조가 보이지 않는다.</b> 이상 직전 로트에서 전조가 보이지 않아, 미리 알아채는 조기탐지는 확인하지 못했다 — 이 데이터로 확인한 것은 이상 "상태 판별"이다.</li>
+    <li><b>다음 단계.</b> 가이드북이 쓰는 LSTM 오토인코더로 모양 변화를 잡을 수 있는지, 그리고 로트가 끝나기 전 몇 초 만에 판별할 수 있는지.</li>
+  </ul>
 
   <footer>
-    <div class="chips">
-      <span class="chip">Python</span><span class="chip">PyTorch</span><span class="chip">scikit-learn</span>
-      <span class="chip">pandas</span><span class="chip">IsolationForest</span><span class="chip">Autoencoder</span>
-    </div>
+    <p>기술: Python, PyTorch, scikit-learn, pandas</p>
     <p>저장소: <a href="https://github.com/pyj321/kamp-anomaly-detection" target="_blank" rel="noopener">github.com/pyj321/kamp-anomaly-detection</a> — 결과 보고서·코드·테스트 포함</p>
     <p>데이터: 중소벤처기업부, Korea AI Manufacturing Platform(KAMP), 장비이상 조기탐지 AI 데이터셋, KAIST(㈜에이비에이치, ㈜임픽스), 2021.12.27., www.kamp-ai.kr</p>
   </footer>
@@ -337,7 +277,7 @@ const COLORS = {rule_temp:'var(--good)', rule_current:'#6aa84f', iforest:'var(--
 const PRED = {rule_temp:'20(20+0)', rule_current:'21(20+1)', iforest:'21(20+1)', ae:'27(20+7)'};
 const ORDER = ['rule_temp','rule_current','iforest','ae'];
 
-/* ---------------- 03절 — 네 방법 비교 ---------------- */
+/* ---------------- 3절 — 네 방법 비교 ---------------- */
 function renderCompare(){
   const svg = document.getElementById('chart-compare');
   const metrics = [['f1','F1'],['precision','정밀도'],['recall','재현율']];
@@ -359,8 +299,8 @@ function renderCompare(){
     ORDER.forEach((m,j)=>{
       const bx = cx0 - totalW/2 + j*(barW+barGap);
       const val = byModel[m][key];
-      const r = el('rect',{x:bx, y:y(val), width:barW, height:(H-padB)-y(val), fill:COLORS[m], rx:2}, svg);
-      r.addEventListener('mouseenter', e=>showTip(e, `<b>${NAMES[m]}</b> · ${label}<br><b>${val.toFixed(3)}</b>`));
+      const r = el('rect',{x:bx, y:y(val), width:barW, height:(H-padB)-y(val), fill:COLORS[m]}, svg);
+      r.addEventListener('mouseenter', e=>showTip(e, `<b>${NAMES[m]}</b> · ${label}<br>${val.toFixed(3)}`));
       r.addEventListener('mousemove', moveTip);
       r.addEventListener('mouseleave', hideTip);
     });
@@ -376,7 +316,7 @@ function renderCompare(){
   });
 }
 
-/* ---------------- 04절 — 시험 구간 점수 분포 ---------------- */
+/* ---------------- 4절 — 시험 구간 점수 분포 ---------------- */
 function renderScores(){
   const svg = document.getElementById('chart-scores');
   const data = DATA.test_scores;
@@ -399,15 +339,15 @@ function renderScores(){
     }
   });
   data.forEach((d,i)=>{
-    const c = el('circle',{cx:x(i), cy:y(d.score), r:4.2, fill: d.label? 'var(--critical)':'var(--good)', stroke:'var(--surface)', 'stroke-width':1.3}, svg);
+    const c = el('circle',{cx:x(i), cy:y(d.score), r:4, fill: d.label? 'var(--critical)':'var(--good)', stroke:'var(--page)', 'stroke-width':1.2}, svg);
     c.style.cursor='pointer';
-    c.addEventListener('mouseenter', e=>showTip(e, `<b>${d.date}</b> · 공정 ${d.process}<br>점수 <b>${d.score.toFixed(4)}</b> · ${d.label? '진짜 이상':'정상'}`));
+    c.addEventListener('mouseenter', e=>showTip(e, `<b>${d.date}</b> · 공정 ${d.process}<br>점수 ${d.score.toFixed(4)} · ${d.label? '진짜 이상':'정상'}`));
     c.addEventListener('mousemove', moveTip);
     c.addEventListener('mouseleave', hideTip);
   });
 }
 
-/* ---------------- 02절 — 학습 곡선 ---------------- */
+/* ---------------- 2절 — 학습 곡선 ---------------- */
 function renderTrain(){
   const svg = document.getElementById('chart-train');
   const W=900,H=190, padL=50, padR=16, padT=14, padB=30;
