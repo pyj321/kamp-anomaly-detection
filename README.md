@@ -1,9 +1,9 @@
 # KAMP 제조 설비 센서 이상탐지
 
-공장 설비 센서 시계열에서 이상 로트를 찾는 방법 네 가지(로트 요약 규칙·IsolationForest·PyTorch 오토인코더)를 비교하고, 적재·품질 점검·스트레스 테스트·추론 경로까지 한 흐름으로 완성한 개인 학습 프로젝트입니다.
+공장 설비 센서 시계열에서 이상 로트를 찾는 방법 네 가지(로트 요약 규칙 2개·IsolationForest·PyTorch 오토인코더)를 비교하고, 적재·품질 점검·스트레스 테스트·추론 경로까지 한 흐름으로 완성한 개인 학습 프로젝트입니다.
 
 **이 프로젝트에서 보여주는 것**
-- **평가 설계** — 날짜 단위 시간순 분할, 학습 구간 통계로만 정규화, 임계값은 검증에서만 정하고 시험은 한 번만 보는 누수 없는 평가, 그리고 "500배 분리" 같은 과장된 해석을 검토 과정에서 찾아 정정한 과정(`docs/decisions.md`)
+- **평가 설계** — 날짜 단위 시간순 분할, 학습 구간 통계로만 정규화, 임계값은 검증에서만 정하고 시험은 한 번만 보는 누수 없는 평가. 결과가 지나치게 좋게 나왔을 때 완전 분리·신뢰구간·롤링 평가·임계값 실험으로 원인을 확인하고 결론을 바꾼 과정([report.md 6.5절](reports/report.md), `make robustness`). "500배 분리" 같은 과장된 해석을 검토 과정에서 찾아 정정한 기록도 `docs/decisions.md`에 남겼습니다
 - **품질·스트레스 테스트** — 실제 이상은 로트 요약 규칙만으로도 잡힌다는 결과를 그대로 받아들이고, 합성 이상 주입으로 "모델이 실제로 더 잡는 것이 무엇인가"를 검증
 - **추론·운영 경로** — 품질 게이트 → 규칙 → 모델 → 설명 4단계 판정 구조, 라벨 없이 기준 점검 신호를 보는 모니터링
 
@@ -55,7 +55,9 @@ make stress          # 합성 이상 스트레스 테스트 (유형×크기×모
 make variant-check   # 오토인코더 변형 실험
 make score DAY=2021-10-27   # 하루치 점수 매기기
 make replay          # 라벨 없는 재생 모니터링 (날짜별 기준 점검 신호)
+make robustness      # F1 1.0 점검 (겹침·신뢰구간·롤링 평가·임계값 비교·전조)
 make figures         # 보고서 그림 다시 그리기 (지금 기본값 기준)
+make report-pdf      # 결과 보고서를 PDF로 변환
 ```
 
 PostgreSQL(Docker)은 **선택 사항이고 이번 결과에는 쓰지 않았습니다** — 전부 `load-nodb`(parquet만)로 재현했습니다. 쓰려면 `cp .env.example .env` 후 `make db-up && make schema`, 적재는 `make load`.
@@ -90,7 +92,9 @@ kamp/
 │   ├── stress_test.py      합성 이상 스트레스 테스트 (make stress)
 │   ├── variant_check.py    오토인코더 변형 실험 (make variant-check)
 │   ├── score_day.py        추론 경로 — 하루치 점수 매기기, 라벨 없는 재생 (make score, make replay)
-│   └── make_figures.py     보고서 그림 다시 그리기 (make figures)
+│   ├── make_figures.py     보고서 그림 다시 그리기 (make figures)
+│   ├── make_report_pdf.py  보고서 PDF 변환 (make report-pdf)
+│   └── robustness_check.py F1 1.0 점검 — 겹침·신뢰구간·롤링·임계값·전조 (make robustness)
 ├── tests/                  완료 기준 — `make test`로 전부 통과 확인
 ├── models/ · results/      학습된 모델(git 제외) · 실험 결과표(runs.csv 등은 커밋)
 └── reports/                품질 리포트, 결과 보고서(report.md), 그림
