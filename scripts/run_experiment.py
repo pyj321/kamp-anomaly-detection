@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import json
 from datetime import datetime
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -173,7 +174,6 @@ def fit_models(
     반환 키: ds, exp, cols, mean, std, iforest_model, ae_model, device, thresholds(모델별 dict),
     score_all(윈도 배열 하나를 받아 4개 모델 점수를 전부 내는 함수), train_df/val_df/test_df.
     """
-    import torch
     from torch.utils.data import DataLoader
 
     from kamp_ad import baseline
@@ -212,7 +212,7 @@ def fit_models(
     n_stop = max(1, int(len(X_tr_normal) * 0.1))
     fit_loader = DataLoader(WindowDataset(X_tr_normal[:-n_stop]), batch_size=ae_cfg["batch_size"], shuffle=True)
     stop_loader = DataLoader(WindowDataset(X_tr_normal[-n_stop:]), batch_size=ae_cfg["batch_size"])
-    train_autoencoder(
+    ae_history = train_autoencoder(
         ae_model, fit_loader, stop_loader,
         epochs=ae_cfg["epochs"], lr=ae_cfg["lr"], patience=ae_cfg["patience"], device=device,
     )
@@ -252,7 +252,7 @@ def fit_models(
         "thresholds": thresholds, "score_all": score_all, "stuck_min_run": stuck_min_run,
         "train_df": train_df, "val_df": val_df, "test_df": test_df,
         "X_te": X_te, "y_te": y_te, "t_te": t_te, "k_te": k_te,
-        "normal_only_scaler": normal_only_scaler, "ae_reduction": ae_reduction,
+        "normal_only_scaler": normal_only_scaler, "ae_reduction": ae_reduction, "ae_history": ae_history,
     }
 
 

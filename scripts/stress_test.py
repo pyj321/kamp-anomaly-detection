@@ -154,7 +154,7 @@ def run_quality_and_cleaning_check(normal_lots: list[dict], stuck_min_run: int) 
 
 def main() -> None:
     cfg = load_config()
-    ds, exp = cfg["dataset"], cfg["experiment"]
+    ds = cfg["dataset"]
     print("실제 데이터로 4개 모델 학습 중 (rule_temp, rule_current, iforest, ae)...")
     bundle = R.fit_models(cfg)
     cols = bundle["cols"]
@@ -221,7 +221,7 @@ def main() -> None:
     print("\n=== ⑤ 품질 점검이 고착/결측을 잡는가 (보정된 기준) ===")
     print(qc.to_string(index=False))
 
-    print("\n=== ⑤b 결측: cleaning 전(=판정 불가) vs 후(채운 뒤 탐지율) ===")
+    print("\n=== ⑤b 결측: cleaning 전(=판정 보류) vs 후(채운 뒤 탐지율) ===")
     for n in [3, 6, 12]:
         before_judgable = all(
             score_curves({**lot["curves"], TEMP: stress.missing_tail(lot["curves"][TEMP], n),
@@ -236,12 +236,12 @@ def main() -> None:
             for m in MODELS:
                 after_rows.append({"model": m, "detected": scores[m] >= bundle["thresholds"][m]})
         after = pd.DataFrame(after_rows).groupby("model")["detected"].mean()
-        print(f"n={n:2d}: cleaning 전 = 전부 판정 불가(확인: {before_judgable}) / 후 = "
+        print(f"n={n:2d}: cleaning 전 = 전부 판정 보류(확인: {before_judgable}) / 후 = "
               + " ".join(f"{m}={after[m]:.2f}" for m in MODELS))
 
     # 6) 그림 — ①②④⑥(약한 이상)의 탐지율 곡선
     _make_figure(summary)
-    print(f"\n그림 저장: reports/figures/stress_test.png")
+    print("\n그림 저장: reports/figures/stress_test.png")
 
 
 def _make_figure(summary: pd.DataFrame) -> None:

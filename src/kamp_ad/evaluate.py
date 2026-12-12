@@ -61,7 +61,7 @@ def choose_threshold(
 
 
 def is_judgable(raw: np.ndarray) -> bool:
-    """로트의 원본 센서 배열에 결측(NaN)이 있으면 판정 불가로 본다.
+    """로트의 원본 센서 배열에 결측(NaN)이 있으면 판정 보류로 본다.
 
     점수가 NaN이면 `score >= threshold` 비교가 조용히 False(=정상 처리)로 빠져버린다.
     그 사고를 막기 위해, 점수를 매기기 전에 입력 자체를 먼저 이 함수로 걸러낸다.

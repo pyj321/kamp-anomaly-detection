@@ -35,7 +35,7 @@ VARIANTS = [
 
 def main() -> None:
     cfg = load_config()
-    ds, exp = cfg["dataset"], cfg["experiment"]
+    ds = cfg["dataset"]
     rows = []
     stress_rows = []
 
