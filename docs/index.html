@@ -42,7 +42,8 @@
     text-transform:uppercase; color:var(--ink-muted); margin:0 0 14px;}
   .hero h1{font-family:var(--disp); font-weight:800; font-size:clamp(30px,5.4vw,52px); letter-spacing:-.01em; line-height:1.08;}
   .hero h1 em{font-style:normal; color:var(--blue);}
-  .dek{font-size:17px; color:var(--ink-2); max-width:64ch; margin:18px 0 0;}
+  .subtitle{font-family:var(--disp); font-weight:600; font-size:clamp(15px,2.1vw,19px); color:var(--ink-2); margin:12px 0 0;}
+  .dek{font-size:17px; color:var(--ink-2); max-width:64ch; margin:16px 0 0;}
   .hero-stats{display:flex; gap:0; margin-top:34px; border-top:1px solid var(--border); flex-wrap:wrap;}
   .hstat{flex:1 1 200px; padding:18px 22px 4px 0; border-right:1px solid var(--border); margin-right:22px;}
   .hstat:last-child{border-right:none;}
@@ -136,13 +137,14 @@
 <main>
 
   <div class="hero">
-    <p class="eyebrow">개인 사이드 프로젝트 · 제조 설비 센서 이상탐지</p>
-    <h1>규칙이 이겼다 —<br>그래서 모델의 역할을 <em>다시 정의</em>했다</h1>
-    <p class="dek">KAMP 「장비이상 조기탐지 AI 데이터셋」에서, 실제 이상은 "로트 평균 온도"라는 한 줄짜리 규칙만으로 완벽히 잡혔다(시험 F1 1.000, 오탐 0). 그래서 IsolationForest·오토인코더의 쓸모를 "알려진 이상을 더 잘 잡는 것"이 아니라 "방향을 모르는 변화까지 감시하는 것"으로 다시 정의하고, 합성 이상 주입으로 그 역할을 검증했다.</p>
+    <p class="eyebrow">개인 사이드 프로젝트</p>
+    <h1>제조 설비 센서 이상탐지</h1>
+    <p class="subtitle">온도·전류 시계열로 이상 로트 찾기 — 규칙·IsolationForest·PyTorch 오토인코더 비교</p>
+    <p class="dek">실제 데이터에서는 로트 평균 온도 규칙이 가장 정확했고(시험 F1 1.000), 합성 이상 실험으로 모델이 맡을 역할(규칙이 정하지 않은 방향의 변화 감시)과 한계를 확인했다.</p>
     <div class="hero-stats">
       <div class="hstat"><span class="v good">F1 1.000</span><span class="l">규칙(로트 평균 온도) — 시험 구간, 오탐 0건</span></div>
       <div class="hstat"><span class="v">+5%</span><span class="l">모델이 "미지 방향" 변화를 잡아낸 크기(전류 상승, 규칙엔 없는 방향)</span></div>
-      <div class="hstat"><span class="v accent">0 / 8</span><span class="l">라벨 없는 모니터링이 오토인코더 드리프트를 감지한 날수</span></div>
+      <div class="hstat"><span class="v accent">판정 불가</span><span class="l">결측 로트가 조용히 "정상"으로 넘어가던 문제를 품질 게이트로 차단(D-015)</span></div>
     </div>
   </div>
 
@@ -155,6 +157,7 @@
       <div class="stat"><span class="n">1,419</span><span class="l">로트 (= 공정 1회, 180초)</span></div>
       <div class="stat"><span class="n accent">111 · 7.8%</span><span class="l">이상 로트</span></div>
     </div>
+    <figcaption style="margin-top:14px;">정상·이상 로트는 온도·전류가 겹치지 않는 완전히 다른 범위에 있다 — 가설(단정 아님): 온도 상승 + 전류 하락이 함께 나타나는 별개의 운전 상태(보고서 4절, D-012).</figcaption>
   </section>
 
   <section>
@@ -181,8 +184,8 @@
   </section>
 
   <section>
-    <div class="section-head"><span class="section-num">03</span><h2>결과 — 왜 규칙이 이겼나</h2></div>
-    <p class="lede">시험 구간(344로트, 이상 20개). 네 방법 다 재현율 1.0 — 놓친 이상은 0건. 차이는 전부 오탐 수에서 난다.</p>
+    <div class="section-head"><span class="section-num">03</span><h2>결과 — 네 방법 비교</h2></div>
+    <p class="lede">시험 구간(344로트, 이상 20개). 네 방법 다 재현율 1.0 — 놓친 이상은 0건. 차이는 전부 오탐 수에서 난다. 실제 데이터에서는 로트 평균 온도 규칙이 가장 정확했다.</p>
     <div class="card">
       <div class="legend">
         <span><i style="background:var(--good)"></i>규칙 — 온도</span>
@@ -202,8 +205,8 @@
   </section>
 
   <section>
-    <div class="section-head"><span class="section-num">04</span><h2>"500배"를 버리고 다시 잰 분리</h2></div>
-    <p class="lede">평균끼리 비교한 "500배"는 과장이었다. 모델 간 비교 가능한 <b>분리 여유</b>(=(이상 최솟값−정상 최댓값)÷시험 정상 점수 표준편차)로 다시 쟀다.</p>
+    <div class="section-head"><span class="section-num">04</span><h2>분리 정도 — 모델끼리 비교할 수 있는 기준</h2></div>
+    <p class="lede">모델 간 비교 가능한 <b>분리 여유</b>(=(이상 최솟값−정상 최댓값)÷시험 정상 점수 표준편차)로 쟀다. (메모: 첫 분석의 "500배"는 평균끼리 비교한 과장된 수치였다 — 정정.)</p>
     <div class="card">
       <div class="table-wrap">
         <table class="data">
@@ -211,12 +214,13 @@
           <tbody>
             <tr><td>규칙 — 온도</td><td>137.1</td><td>원 단위: 정상 최댓값 72.1℃ vs 이상 최솟값 115.0℃ (간격 약 43℃)</td></tr>
             <tr><td>규칙 — 전류</td><td>59.8</td><td>—</td></tr>
-            <tr><td>IsolationForest</td><td>11.1</td><td>"거의 붙어있다"는 해석은 점수 스케일 차이를 무시한 것이라 폐기</td></tr>
-            <tr><td>오토인코더</td><td>613.7</td><td>복원오차는 0이 바닥이라 배수 해석도 유효 — 약 102배</td></tr>
+            <tr><td>IsolationForest</td><td>11.1</td><td>—</td></tr>
+            <tr><td>오토인코더</td><td>1036.5</td><td>—</td></tr>
           </tbody>
         </table>
       </div>
     </div>
+    <figcaption>분리 여유는 오토인코더가 가장 크지만 오탐도 가장 많다 — 분리 정도와 판정 기준은 별개다.</figcaption>
   </section>
 
   <section>
@@ -228,7 +232,7 @@
           <thead><tr><th>유형</th><th>규칙·온도</th><th>규칙·전류</th><th>IsolationForest</th><th>오토인코더</th></tr></thead>
           <tbody>
             <tr><td>① 온도 레벨 상승</td><td class="hit">+1℃</td><td class="miss">못 넘음</td><td>+5℃</td><td>+5℃</td></tr>
-            <tr><td>② 순간 튐(1·2·4지점)</td><td>4지점×+10℃</td><td class="miss">못 넘음</td><td class="miss">못 넘음</td><td class="miss">못 넘음</td></tr>
+            <tr><td>② 순간 튐(1·2·4지점)</td><td class="hit">4지점×+10℃</td><td class="miss">못 넘음</td><td class="miss">못 넘음</td><td class="hit">4지점×+10℃</td></tr>
             <tr><td>③a 전류 하락(실제 방향)</td><td class="miss">못 넘음</td><td class="hit">-5%</td><td class="miss">못 넘음</td><td>-5%</td></tr>
             <tr><td>③b 전류 상승(반대·미지 방향)</td><td class="miss">못 넘음</td><td class="miss">못 넘음</td><td class="hit">+5%</td><td class="hit">+5%</td></tr>
             <tr><td>④ 기울기만 변화(평균 유지)</td><td class="miss">못 넘음</td><td class="miss">못 넘음</td><td class="miss">못 넘음(최대 32%)</td><td class="miss">못 넘음(최대 19%)</td></tr>
@@ -239,6 +243,7 @@
       </div>
     </div>
     <figcaption><b>모델의 역할이 드러나는 지점은 ③b다.</b> 전류가 실제 이상과 반대로 "상승"하는, 규칙이 전혀 설계되지 않은 방향의 변화에도 IsolationForest·오토인코더는 +5%에서 반응한다 — 어느 센서가 어느 방향이어야 이상인지 미리 정해두지 않은 감시다. 반면 ④(모양만 변화)는 완전히 평탄화해도 둘 다 50%를 못 넘었고, ⑥(약한 이상)에서는 오토인코더가 가장 복잡한 모델인데도 가장 둔감했다(α=0.1 필요, 나머지는 0.03~0.05).</figcaption>
+    <figcaption>② 순간 튐은 극단적인 경우(4지점×10℃)에서 규칙(온도)·오토인코더는 넘지만 IsolationForest는 못 넘는다.</figcaption>
   </section>
 
   <section>
@@ -247,16 +252,16 @@
     <div class="card">
       <div class="table-wrap">
         <table class="data">
-          <thead><tr><th>변형</th><th>시험 F1</th><th>② 탐지율</th><th>⑥ 탐지율</th></tr></thead>
+          <thead><tr><th>설정</th><th>시험 F1</th><th>② 탐지율</th><th>⑥ 탐지율</th></tr></thead>
           <tbody>
-            <tr><td>기본(평균 집계·전체 정규화)</td><td>0.784</td><td>0.238</td><td>0.130</td></tr>
-            <tr><td>(a) 정규화를 "정상 로트만"으로</td><td class="hit">0.851</td><td class="hit">0.664</td><td class="hit">0.380</td></tr>
+            <tr><td>기존 기본(평균 집계·전체 정규화)</td><td>0.784</td><td>0.238</td><td>0.130</td></tr>
+            <tr><td><b>현재 기본(정상 로트만 정규화) — 채택</b></td><td class="hit">0.851</td><td class="hit">0.664</td><td class="hit">0.380</td></tr>
             <tr><td>(b) 로트 점수를 "최댓값 오차"로</td><td class="hit">0.889</td><td class="miss">0.012</td><td class="miss">0.000</td></tr>
           </tbody>
         </table>
       </div>
     </div>
-    <figcaption>(a)는 전부 개선 — 지금은 정규화 통계에 이상 로트(~115℃)가 섞여 들어가 표준편차가 커져 있었다. 채택할 가치가 있다. (b)는 트레이드오프 — 실제(극단적인) 이상엔 유리하지만, 합성 약한 이상엔 평균 집계보다 더 둔감해진다. 두 변형 다 규칙·IsolationForest 점수에는 영향이 없었다.</figcaption>
+    <figcaption>정상 로트만으로 정규화하는 쪽을 기본값으로 채택했다 — 지금까지는 정규화 통계에 이상 로트(~115℃)가 섞여 들어가 표준편차가 커져 있었다. 이 페이지의 오토인코더 수치는 모두 이 기본값 기준이다. (b)는 트레이드오프라 기본값에 넣지 않았다 — 실제(극단적인) 이상엔 유리하지만, 합성 약한 이상엔 평균 집계보다 더 둔감해진다. 두 변형 다 규칙·IsolationForest 점수에는 영향이 없었다(파이프라인 전체를 재실행해 재확인).</figcaption>
   </section>
 
   <section>
@@ -273,34 +278,34 @@
         <div class="pipe-step"><h3>4. 설명</h3><p>규칙이면 어떤 규칙, 오토인코더면 "어느 센서, 몇 초 지점"</p></div>
       </div>
     </div>
-    <p class="lede" style="margin-top:22px; margin-bottom:10px;"><b>재학습 시점 판단(라벨 없이)</b> — 하루 약 40로트에서 "정상 점수 99백분위"는 사실상 최댓값이라 노이즈가 컸다. 대신 그날 <b>전체 로트 점수의 중앙값</b>을 검증 구간 기준(평균±2표준편차)과 비교했다.</p>
+    <p class="lede" style="margin-top:22px; margin-bottom:10px;"><b>기준 점검 신호(라벨 없이)</b> — "재학습"은 규칙처럼 학습이 없는 방법엔 맞지 않아 이렇게 부른다. 하루 약 40로트에서 "정상 점수 99백분위"는 사실상 최댓값이라 노이즈가 컸다. 대신 그날 <b>전체 로트 점수의 중앙값</b>을 검증 구간 기준(평균±2표준편차)과 비교했다.</p>
     <div class="card">
       <div class="table-wrap">
         <table class="data">
           <thead><tr><th>날짜</th><th>규칙·온도</th><th>규칙·전류</th><th>IsolationForest</th><th>오토인코더</th></tr></thead>
           <tbody>
             <tr><td>10-18</td><td class="hit">신호</td><td class="hit">신호</td><td>—</td><td>—</td></tr>
-            <tr><td>10-19</td><td>—</td><td class="hit">신호</td><td>—</td><td>—</td></tr>
+            <tr><td>10-19</td><td>—</td><td class="hit">신호</td><td>—</td><td class="hit">신호</td></tr>
             <tr><td>10-20</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
             <tr><td>10-21</td><td class="hit">신호</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><td>10-22</td><td class="hit">신호</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><td>10-25</td><td class="hit">신호</td><td>—</td><td class="hit">신호</td><td>—</td></tr>
-            <tr><td>10-26</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+            <tr><td>10-22</td><td class="hit">신호</td><td>—</td><td>—</td><td class="hit">신호</td></tr>
+            <tr><td>10-25</td><td class="hit">신호</td><td>—</td><td class="hit">신호</td><td class="hit">신호</td></tr>
+            <tr><td>10-26</td><td>—</td><td>—</td><td>—</td><td class="hit">신호</td></tr>
             <tr><td>10-27</td><td>—</td><td class="hit">신호</td><td class="hit">신호</td><td>—</td></tr>
           </tbody>
         </table>
       </div>
     </div>
-    <figcaption>오토인코더는 시험 8일 내내 한 번도 신호가 안 켜졌다 — 라벨로 사후 확인했을 때(10/22·10/25에 99백분위가 임계값을 넘었음)만큼 민감하지 않다. 안정적인 대신 덜 예민한 트레이드오프로, 한계에 그대로 남긴다.</figcaption>
+    <figcaption>오토인코더는 8일 중 4일(10/19, 22, 25, 26)에 신호가 켜졌다 — 라벨로 사후 확인했던 드리프트 날(10/22·10/25)을 포함한다. 다만 신호가 켜지는 것과 실제 오탐은 다른 얘기다: rule_temp는 시험 오탐이 0건인데도 신호가 4일 켜진다 — 검증 구간이 6일뿐이라 기준 자체가 과민할 수 있다는 뜻이다.</figcaption>
   </section>
 
   <section>
     <div class="section-head"><span class="section-num">08</span><h2>엔지니어링 완성도</h2></div>
     <div class="stats">
       <div class="stat"><span class="n">46 / 46</span><span class="l">테스트 통과</span></div>
-      <div class="stat"><span class="n">0</span><span class="l">실제 발견된 품질 문제</span></div>
+      <div class="stat"><span class="n">1건</span><span class="l">차단한 숨은 버그 — NaN 점수가 조용히 "정상"으로 빠지던 문제(D-015)</span></div>
       <div class="stat"><span class="n">12</span><span class="l">make 명령으로 처음부터 재현</span></div>
-      <div class="stat"><span class="n">16</span><span class="l">문서화된 설계 결정(정정 포함)</span></div>
+      <div class="stat"><span class="n">18</span><span class="l">문서화된 설계 결정(정정 포함)</span></div>
     </div>
   </section>
 
@@ -340,9 +345,9 @@
   <section>
     <div class="section-head"><span class="section-num">11</span><h2>다음에 해보고 싶은 것</h2></div>
     <div class="limits">
-      <p class="limit"><b>LSTM 오토인코더.</b> 순간 튐·모양 변화를 더 잘 잡을지 — 지금 Dense 구조는 둘 다 못 잡았다.</p>
+      <p class="limit"><b>LSTM 오토인코더.</b> 모양(기울기)만 변화하는 ④를 더 잘 잡을지 — 지금 Dense 구조는 완전히 평탄화해도 못 잡는다. ②(순간 튐)는 극단적인 경우에서만 겨우 잡는다.</p>
       <p class="limit"><b>임계값 방식 비교.</b> quantile(q=0.99) 하나만 썼는데, F1 최적화 방식과 비교가 없다.</p>
-      <p class="limit"><b>라벨 없는 모니터링 보강.</b> 중앙값 신호가 오토인코더 드리프트엔 둔감했다 — IQR, 더 긴 참조 구간 등으로 개선 여지가 있다.</p>
+      <p class="limit"><b>기준 점검 신호 보강.</b> 중앙값 신호가 rule_temp에는 과민하다(오탐 0건인데도 4일 켜짐) — 검증 구간을 늘리거나 다른 통계(IQR 등)로 개선 여지가 있다.</p>
     </div>
   </section>
 
@@ -351,8 +356,8 @@
     <div class="limits">
       <p class="limit"><b>규모.</b> 설비 1대, 33일치(1,419로트)뿐이라 계절·설비 노후화에 따른 변화는 확인할 수 없다.</p>
       <p class="limit"><b>라벨 해상도·출처.</b> 라벨이 로트(180초) 단위이고, 어떤 절차로 만들어졌는지도 가이드북에 없다.</p>
-      <p class="limit"><b>순간 튐·모양 변화에 둔감.</b> ②·④ 둘 다 두 모델이 실질적으로 못 잡았다.</p>
-      <p class="limit"><b>라벨 없는 모니터링의 민감도.</b> 안정적이지만 라벨 기반 드리프트 탐지만큼 예민하지 않다. 검증 참조가 6일뿐이라 기준 자체도 불확실하다.</p>
+      <p class="limit"><b>모양 변화에 둔감.</b> ④(기울기만 변화, 평균 유지)는 완전히 평탄화해도 어느 모델도 50%를 못 넘는다. ②(순간 튐)는 극단적인 경우(4지점×10℃)에서만 규칙(온도)·오토인코더가 겨우 넘고, IsolationForest는 여전히 못 넘는다.</p>
+      <p class="limit"><b>라벨 없는 신호의 신뢰도.</b> 중앙값 기반 신호는 오토인코더 드리프트 날(10/22·10/25)을 잡지만, rule_temp는 시험 오탐이 0건인데도 4일이나 신호가 켜진다 — 검증 참조가 6일뿐이라 기준 자체가 과민할 수 있다.</p>
       <p class="limit"><b>시험 이상 수.</b> 20개뿐이라, 더 많고 미묘한 이상이 쌓이면 지금처럼 깔끔히 분리되지 않을 수 있다.</p>
     </div>
   </section>
@@ -362,7 +367,7 @@
       <span class="chip">Python</span><span class="chip">PyTorch</span><span class="chip">scikit-learn</span>
       <span class="chip">pandas</span><span class="chip">IsolationForest</span><span class="chip">Autoencoder</span>
     </div>
-    <p>저장소: <a href="https://github.com/pyj321/kamp-anomaly-detection" target="_blank" rel="noopener">github.com/pyj321/kamp-anomaly-detection</a> — 결과 보고서, 결정 기록(D-001~D-016), 테스트 전부 포함</p>
+    <p>저장소: <a href="https://github.com/pyj321/kamp-anomaly-detection" target="_blank" rel="noopener">github.com/pyj321/kamp-anomaly-detection</a> — 결과 보고서, 결정 기록(D-001~D-018), 테스트 전부 포함</p>
     <p>데이터: 중소벤처기업부, Korea AI Manufacturing Platform(KAMP), 장비이상 조기탐지 AI 데이터셋, KAIST(㈜에이비에이치, ㈜임픽스), 2021.12.27., www.kamp-ai.kr</p>
   </footer>
 
