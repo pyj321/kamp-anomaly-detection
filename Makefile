@@ -1,6 +1,6 @@
 PY ?= python
 
-.PHONY: help setup db-up db-down schema inspect load load-nodb quality test rule-temp rule-current baseline train compare-clean stress variant-check score replay
+.PHONY: help setup db-up db-down schema inspect load load-nodb quality test rule-temp rule-current baseline train compare-clean stress variant-check score replay figures
 
 help:
 	@echo "setup         가상환경 + 패키지 설치"
@@ -18,7 +18,8 @@ help:
 	@echo "stress        합성 이상 스트레스 테스트 (유형×크기×모델 탐지율)"
 	@echo "variant-check 오토인코더 변형 실험 (정규화·점수 집계 방식 비교)"
 	@echo "score         하루치 점수 매기기 (DAY=2021-10-27)"
-	@echo "replay        라벨 없는 재생 모니터링 (날짜별 재학습 신호)"
+	@echo "replay        라벨 없는 재생 모니터링 (날짜별 기준 점검 신호)"
+	@echo "figures       보고서 그림 다시 그리기 (지금 기본값 기준)"
 
 setup:
 	python3 -m venv .venv && . .venv/bin/activate && pip install -U pip && pip install -e ".[dev]"
@@ -73,3 +74,6 @@ score:
 
 replay:
 	$(PY) scripts/score_day.py --replay
+
+figures:
+	$(PY) scripts/make_figures.py

@@ -7,7 +7,7 @@
 `models/prod/`에 저장해 두고, 다음부터는 그걸 그대로 불러와 쓴다(재학습 없음).
 
 출력은 4층 구조다(D-015):
-  1) quality_flag  — 결측·고착이면 여기서 멈추고 "판정 불가"로 남긴다. 모델에 안 넘긴다.
+  1) quality_flag  — 결측·고착이면 여기서 멈추고 "판정 보류"로 남긴다. 모델에 안 넘긴다.
   2) rule_alert    — 온도 상승·전류 하락처럼 "알려진 이상 패턴"에 대한 경보 (로트 요약 규칙)
   3) model_alert   — 방향을 모르는 변화를 잡는 감시 (IsolationForest·오토인코더)
   4) 설명          — 경보가 어디서 왔는지(어느 규칙, 또는 오토인코더의 어느 센서·몇 초 지점)
@@ -45,7 +45,6 @@ def ensure_bundle(cfg: dict) -> dict:
     추론은 CPU에서도 충분히 빠르다. fit_models()가 MPS에서 학습했더라도 여기서는 항상
     CPU로 고정해 디바이스 불일치를 피한다.
     """
-    import torch
     from torch.utils.data import DataLoader
 
     from kamp_ad import baseline
@@ -125,10 +124,10 @@ def score_day_lots(day: str, cfg: dict, bundle: dict) -> pd.DataFrame:
         row: dict = {"date": date_val, "process": process_val}
         raw = g[cols].to_numpy(dtype=float)
 
-        # 1층 — 품질 게이트. 결측·고착이면 여기서 멈춘다(판정 불가 또는 보류). 모델에 절대 안 넘긴다.
+        # 1층 — 품질 게이트. 결측·고착이면 여기서 멈춘다(판정 보류 — 정상으로 넘기지 않으려고 미룬다). 모델에 절대 안 넘긴다.
         if not evaluate.is_judgable(raw):
             row.update({"quality_flag": "결측", "rule_alert": None, "model_alert": None,
-                        "설명": "원본에 결측이 있어 판정 불가 — 정상으로 넘기지 않음"})
+                        "설명": "원본에 결측이 있어 판정 보류 — 정상으로 넘기지 않음"})
             rows.append(row)
             continue
         stuck_cols = [c for i, c in enumerate(cols) if quality.longest_constant_run(pd.Series(raw[:, i])) >= stuck_min_run]
@@ -180,7 +179,7 @@ def score_day(day: str, cfg: dict, bundle: dict) -> pd.DataFrame:
     n_rule = int(out["rule_alert"].sum()) if "rule_alert" in out else 0
     n_model = int(out["model_alert"].sum()) if "model_alert" in out else 0
     n_bad = int((out["quality_flag"] != "정상").sum())
-    print(f"{day}: 로트 {len(out)}개 — 품질 보류/판정불가 {n_bad}건, 규칙 경보 {n_rule}건, 모델 경보 {n_model}건 "
+    print(f"{day}: 로트 {len(out)}개 — 판정 보류 {n_bad}건, 규칙 경보 {n_rule}건, 모델 경보 {n_model}건 "
           f"→ {out_path.relative_to(ROOT)}")
     return out
 
