@@ -144,7 +144,7 @@
     <div class="hero-stats">
       <div class="hstat"><span class="v good">F1 1.000</span><span class="l">규칙(로트 평균 온도) — 시험 구간, 오탐 0건</span></div>
       <div class="hstat"><span class="v">+5%</span><span class="l">모델이 "미지 방향" 변화를 잡아낸 크기(전류 상승, 규칙엔 없는 방향)</span></div>
-      <div class="hstat"><span class="v accent">판정 불가</span><span class="l">결측 로트가 조용히 "정상"으로 넘어가던 문제를 품질 게이트로 차단(D-015)</span></div>
+      <div class="hstat"><span class="v">4단계</span><span class="l">품질 게이트 → 규칙 → 모델 → 설명으로 하루치 데이터를 판정</span></div>
     </div>
   </div>
 
@@ -269,7 +269,7 @@
     <p class="lede">현장에 적용한다면 판정은 4층 구조를 거친다.</p>
     <div class="card">
       <div class="pipe">
-        <div class="pipe-step"><h3>1. 품질 게이트</h3><p>결측·고착이면 모델에 안 넘기고 판정 불가/보류. 이전엔 결측 점수(NaN)가 조용히 "정상"으로 빠지고 있었다 — 안전장치로 막음</p></div>
+        <div class="pipe-step"><h3>1. 품질 게이트</h3><p>결측·고착이면 모델에 안 넘기고 판정 보류. 이전엔 결측 점수(NaN)가 조용히 "정상"으로 빠지고 있었다 — 안전장치로 막음</p></div>
         <div class="pipe-arrow">→</div>
         <div class="pipe-step"><h3>2. 규칙 경고</h3><p>온도 상승 또는 전류 하락 — 알려진 이상 패턴</p></div>
         <div class="pipe-arrow">→</div>
