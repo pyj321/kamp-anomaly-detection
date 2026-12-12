@@ -13,7 +13,7 @@
   4) 설명          — 경보가 어디서 왔는지(어느 규칙, 또는 오토인코더의 어느 센서·몇 초 지점)
 
 --replay는 라벨 없이(운영 중엔 정답을 모르므로) 그날 **전체 로트 점수의 중앙값**을 검증 구간
-기준과 비교해, 재학습 신호가 시험 구간 중 언제 켜지는지 보여준다.
+기준과 비교해, 기준 점검 신호가 시험 구간 중 언제 켜지는지 보여준다(규칙은 학습 자체가 없어 "재학습"이라는 말은 맞지 않다).
 """
 from __future__ import annotations
 
@@ -186,7 +186,7 @@ def score_day(day: str, cfg: dict, bundle: dict) -> pd.DataFrame:
 
 
 def replay(cfg: dict, bundle: dict) -> None:
-    """라벨 없이: 그날 전체 로트 점수의 중앙값을, 검증 구간 기준과 비교해 재학습 신호를 본다."""
+    """라벨 없이: 그날 전체 로트 점수의 중앙값을, 검증 구간 기준과 비교해 기준 점검 신호를 본다."""
     val_dates = bundle["val_dates"]
 
     def day_medians(day: str) -> dict[str, float]:
@@ -212,7 +212,7 @@ def replay(cfg: dict, bundle: dict) -> None:
 
     print("\n=== 검증 구간 기준(일별 전체 로트 중앙값의 평균±표준편차) ===")
     print(pd.DataFrame({"평균": ref_mean, f"±{REPLAY_K}·표준편차": REPLAY_K * ref_std}).round(5).to_string())
-    print(f"\n=== 시험 구간 날짜별 재학습 신호 (기준 밖이면 켜짐, k={REPLAY_K}) ===")
+    print(f"\n=== 시험 구간 날짜별 기준 점검 신호 (기준 밖이면 켜짐, k={REPLAY_K}) ===")
     print(summary.round(5).to_string(index=False))
 
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
