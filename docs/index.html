@@ -27,8 +27,12 @@
   }
 
   *{box-sizing:border-box;}
+  /* 한글은 기본값(word-break:normal)에서 CJK로 취급돼 띄어쓰기와 무관하게 글자 단위로
+     줄이 끊긴다("까지" → "까/지"). keep-all로 어절 단위로만 끊고, 끊을 수 없는 긴 문자열
+     (URL·긴 영문)은 overflow-wrap으로 넘침만 막는다. */
   body{margin:0; background:var(--page); color:var(--ink); font-family:var(--sans); line-height:1.55;
-    padding:0 20px; padding-block:0 72px;}
+    padding:0 20px; padding-block:0 72px;
+    word-break:keep-all; overflow-wrap:break-word; text-wrap:pretty;}
   main{max-width:980px; margin:0 auto;}
   h1,h2,h3{text-wrap:balance; margin:0;}
   p{margin:0;}
@@ -42,7 +46,8 @@
     text-transform:uppercase; color:var(--ink-muted); margin:0 0 14px;}
   .hero h1{font-family:var(--disp); font-weight:800; font-size:clamp(30px,5.4vw,52px); letter-spacing:-.01em; line-height:1.08;}
   .hero h1 em{font-style:normal; color:var(--blue);}
-  .subtitle{font-family:var(--disp); font-weight:600; font-size:clamp(15px,2.1vw,19px); color:var(--ink-2); margin:12px 0 0;}
+  .subtitle{font-family:var(--disp); font-weight:600; font-size:clamp(15px,2.1vw,19px); color:var(--ink-2); margin:12px 0 0;
+    text-wrap:balance; max-width:48ch;}
   .dek{font-size:17px; color:var(--ink-2); max-width:64ch; margin:16px 0 0;}
   .hero-stats{display:flex; gap:0; margin-top:34px; border-top:1px solid var(--border); flex-wrap:wrap;}
   .hstat{flex:1 1 200px; padding:18px 22px 4px 0; border-right:1px solid var(--border); margin-right:22px;}
@@ -139,8 +144,8 @@
   <div class="hero">
     <p class="eyebrow">개인 사이드 프로젝트</p>
     <h1>제조 설비 센서 이상탐지</h1>
-    <p class="subtitle">온도·전류 시계열로 이상 로트 찾기 — 규칙·IsolationForest·PyTorch 오토인코더 비교</p>
-    <p class="dek">네 방법 모두 모든 분할에서 이상을 하나도 놓치지 않았다. 이상 로트는 정상과 한 번도 겹치지 않아(01절) 실제 데이터만으로는 방법 간 우열을 가릴 수 없었고(03절), 그래서 방법 비교는 합성 이상 실험으로 했다 — 알려진 방향의 약한 변화에는 규칙이 가장 민감했고, 규칙이 정하지 않은 방향의 변화는 모델만 잡았다.</p>
+    <p class="subtitle">KAMP 「장비이상 조기탐지 AI 데이터셋」을 활용한 이상탐지 ML·데이터 분석 프로젝트</p>
+    <p class="dek">공장 설비 센서 시계열에서 이상 로트를 찾는 방법 네 가지(로트 요약 규칙 2개·IsolationForest·PyTorch 오토인코더)를 비교하고, 적재·품질 점검·스트레스 테스트·추론 경로까지 한 흐름으로 완성했다. <b>새로 해 본 영역은 모델 학습과 평가</b> — 적재·품질 점검은 익숙한 영역이라 빠르게 끝내고, 시간 대부분을 모델과 평가 설계에 썼다.</p>
     <div class="hero-stats">
       <div class="hstat"><span class="v good">1.0 재현율</span><span class="l">네 방법·분할 4가지 모두 놓친 이상 0건</span></div>
       <div class="hstat"><span class="v">+5%</span><span class="l">모델이 "미지 방향" 변화를 잡아낸 크기(전류 상승, 규칙엔 없는 방향)</span></div>
@@ -169,7 +174,7 @@
         <div class="pipe-arrow">→</div>
         <div class="pipe-step"><h3>② 로트 윈도</h3><p>(date,process)로 묶음<br><span class="mono" style="font-size:11px">36×2 텐서</span></p></div>
         <div class="pipe-arrow">→</div>
-        <div class="pipe-step"><h3>③ 정상만 학습</h3><p>744 정상 로트<br>규칙·IsolationForest·오토인코더</p></div>
+        <div class="pipe-step"><h3>③ 정상만 학습</h3><p>744 정상 로트<br>규칙 · IsolationForest · 오토인코더</p></div>
         <div class="pipe-arrow">→</div>
         <div class="pipe-step"><h3>④ 검증 — 임계값</h3><p>258로트<br>quantile q=0.99 (4방법 동일)</p></div>
         <div class="pipe-arrow">→</div>
