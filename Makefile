@@ -1,6 +1,6 @@
 PY ?= python
 
-.PHONY: help setup db-up db-down schema inspect load load-nodb quality test rule-temp rule-current baseline train compare-clean stress variant-check score replay figures report-pdf
+.PHONY: help setup db-up db-down schema inspect load load-nodb quality test rule-temp rule-current baseline train compare-clean stress variant-check score replay figures report-pdf robustness
 
 help:
 	@echo "setup         가상환경 + 패키지 설치"
@@ -21,6 +21,7 @@ help:
 	@echo "replay        라벨 없는 재생 모니터링 (날짜별 기준 점검 신호)"
 	@echo "figures       보고서 그림 다시 그리기 (지금 기본값 기준)"
 	@echo "report-pdf    reports/report.md를 reports/report.pdf로 변환"
+	@echo "robustness    F1 1.0 점검 (겹침·신뢰구간·롤링·임계값·전조)"
 
 setup:
 	python3 -m venv .venv && . .venv/bin/activate && pip install -U pip && pip install -e ".[dev]"
@@ -81,3 +82,6 @@ figures:
 
 report-pdf:
 	$(PY) scripts/make_report_pdf.py
+
+robustness:
+	$(PY) scripts/robustness_check.py
