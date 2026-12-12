@@ -1,4 +1,4 @@
-"""quality.py, load.py (준비된 코드) 동작 확인"""
+"""quality.py·load.py 테스트"""
 import numpy as np
 import pandas as pd
 import pytest
