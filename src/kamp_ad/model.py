@@ -40,19 +40,3 @@ class DenseAutoencoder(nn.Module):
         z = self.encoder(x)
         out = self.decoder(z)
         return out.view(batch, self.window, self.n_features)
-
-
-class LSTMAutoencoder(nn.Module):
-    """(선택) 시간 순서를 직접 다루는 오토인코더. 단순 구조로 결과를 낸 뒤에 도전.
-
-    - 인코더 LSTM이 윈도를 읽고, 마지막 은닉 상태를 요약 벡터로 쓴다
-    - 디코더 LSTM이 그 벡터를 window 길이만큼 반복해 입력받아 시퀀스를 복원 → Linear로 n_features
-    - KAMP 가이드북의 Keras 구조를 참고하되 PyTorch로 직접 옮긴다
-    """
-
-    def __init__(self, window: int, n_features: int, hidden: int = 64, latent: int = 16) -> None:
-        super().__init__()
-        raise NotImplementedError
-
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-        raise NotImplementedError
