@@ -29,9 +29,24 @@ def _setup_matplotlib():
     matplotlib.rcParams["font.family"] = "AppleGothic"
     matplotlib.rcParams["axes.unicode_minus"] = False
     matplotlib.rcParams["axes.formatter.use_mathtext"] = False
+    # 로그 축 눈금(10^-1 등)은 mathtext로 그려지는데, 기본 fontset이 한글 폰트를
+    # 따라가면서 마이너스 글리프가 깨진다. 눈금은 아래 _plain_log_yaxis()로 일반
+    # 숫자로 바꾸지만, 남는 mathtext가 있어도 깨지지 않게 fontset을 고정해 둔다.
+    matplotlib.rcParams["mathtext.fontset"] = "dejavusans"
     import matplotlib.pyplot as plt
 
     return plt
+
+
+def _plain_log_yaxis(ax, ticks: list[float]) -> None:
+    """로그 y축 눈금을 10^-1 같은 지수 표기 대신 일반 숫자(0.1, 1, 10)로 보여준다."""
+    from matplotlib.ticker import FixedFormatter, FixedLocator, NullFormatter, NullLocator
+
+    labels = [f"{t:g}" for t in ticks]
+    ax.yaxis.set_major_locator(FixedLocator(ticks))
+    ax.yaxis.set_major_formatter(FixedFormatter(labels))
+    ax.yaxis.set_minor_locator(NullLocator())
+    ax.yaxis.set_minor_formatter(NullFormatter())
 
 
 def plot_training_curve(bundle: dict, out_path: Path) -> None:
@@ -42,6 +57,7 @@ def plot_training_curve(bundle: dict, out_path: Path) -> None:
     ax.plot(hist["val_loss"], label="홀드아웃 손실", color="#eb6834")
     ax.axvline(hist["best_epoch"], color="gray", linestyle="--", linewidth=1, label=f"best={hist['best_epoch']}")
     ax.set_yscale("log")
+    _plain_log_yaxis(ax, [0.1, 0.15, 0.2, 0.3, 0.5, 0.7, 1.0])
     ax.set_xlabel("epoch")
     ax.set_ylabel("MSE (로그 스케일)")
     ax.set_title("오토인코더 학습 곡선 (정규화: 정상 로트만, D-017)")
@@ -67,6 +83,7 @@ def plot_test_score_trace(bundle: dict, out_path: Path) -> None:
     ax.scatter(x, np.clip(scores, 1e-3, None), c=colors, s=14)
     ax.axhline(th, color="gray", linestyle="--", linewidth=1, label=f"임계값={th:.3f}")
     ax.set_yscale("log")
+    _plain_log_yaxis(ax, [0.01, 0.1, 1, 10, 100])
     ax.set_xlabel("시험 구간 로트 (시간순)")
     ax.set_ylabel("오토인코더 복원오차 (로그 스케일)")
     ax.set_title("시험 구간 점수 분포 — 정상(초록) vs 이상(빨강)")
