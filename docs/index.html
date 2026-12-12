@@ -49,6 +49,8 @@
   .subtitle{font-family:var(--disp); font-weight:600; font-size:clamp(15px,2.1vw,19px); color:var(--ink-2); margin:12px 0 0;
     text-wrap:balance; max-width:48ch;}
   .dek{font-size:17px; color:var(--ink-2); max-width:64ch; margin:16px 0 0;}
+  .dek.note{font-size:14.5px; color:var(--ink-muted); margin-top:12px;}
+  .dek.note b{color:var(--ink-2); font-weight:600;}
   .hero-stats{display:flex; gap:0; margin-top:34px; border-top:1px solid var(--border); flex-wrap:wrap;}
   .hstat{flex:1 1 200px; padding:18px 22px 4px 0; border-right:1px solid var(--border); margin-right:22px;}
   .hstat:last-child{border-right:none;}
@@ -145,7 +147,8 @@
     <p class="eyebrow">개인 사이드 프로젝트</p>
     <h1>제조 설비 센서 이상탐지</h1>
     <p class="subtitle">KAMP 「장비이상 조기탐지 AI 데이터셋」을 활용한 이상탐지 ML·데이터 분석 프로젝트</p>
-    <p class="dek">공장 설비 센서 시계열에서 이상 로트를 찾는 방법 네 가지(로트 요약 규칙 2개·IsolationForest·PyTorch 오토인코더)를 비교하고, 적재·품질 점검·스트레스 테스트·추론 경로까지 한 흐름으로 완성했다. <b>새로 해 본 영역은 모델 학습과 평가</b> — 적재·품질 점검은 익숙한 영역이라 빠르게 끝내고, 시간 대부분을 모델과 평가 설계에 썼다.</p>
+    <p class="dek">공장 설비 센서 시계열에서 이상 로트를 찾는 방법 네 가지(로트 요약 규칙 2개·IsolationForest·PyTorch 오토인코더)를 비교하고, 적재·품질 점검·스트레스 테스트·추론 경로까지 한 흐름으로 완성했다.</p>
+    <p class="dek note"><b>새로 해 본 영역은 모델 학습과 평가.</b> 적재·품질 점검은 익숙한 영역이라 빠르게 끝내고, 시간 대부분을 모델과 평가 설계에 썼다.</p>
     <div class="hero-stats">
       <div class="hstat"><span class="v good">1.0 재현율</span><span class="l">네 방법·분할 4가지 모두 놓친 이상 0건</span></div>
       <div class="hstat"><span class="v">+5%</span><span class="l">모델이 "미지 방향" 변화를 잡아낸 크기(전류 상승, 규칙엔 없는 방향)</span></div>
