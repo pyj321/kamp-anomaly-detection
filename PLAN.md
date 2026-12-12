@@ -63,11 +63,11 @@
 
 ## 7. 완료 기준
 
-- [x] `make test` 전부 통과 (28/28)
+- [x] `make test` 전부 통과 (46/46)
 - [x] 처음부터 `make load → quality → baseline → train`으로 결과가 다시 나온다 (DB는 미구성이라 `load-nodb`로 확인, 시드 고정으로 동일 결과 재현됨)
-- [x] 비교표: 기준 모델 vs 오토인코더, 품질 처리 전 vs 후 (PR-AUC·F1·정밀도·재현율) — `results/runs.csv` 4행(모델×clean)
+- [x] 비교표: 규칙(온도·전류)·IsolationForest·오토인코더, 품질 처리 전 vs 후 (PR-AUC·F1·정밀도·재현율) — `results/runs.csv` 5행
 - [x] 임계값과 윈도 길이를 정한 근거가 보고서에 있다 (`reports/report.md` 5절)
-- [x] 잘된 사례뿐 아니라 놓친 이상·오탐 사례를 그림으로 분석했다 (D-009, `reports/figures/error_analysis_ae.png`)
+- [x] 잘된 사례뿐 아니라 놓친 이상·오탐 사례를 그림으로 분석했다 (D-009, `scripts/make_figures.py`로 지금 기본값 기준 재생성 — `reports/figures/error_analysis_ae.png`)
 - [x] 원본 데이터가 저장소에 없다
 
 ## 8. 진행 항목
