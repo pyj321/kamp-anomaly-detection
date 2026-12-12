@@ -62,6 +62,7 @@
   .section-num{font-family:var(--mono); color:var(--ink-muted); font-size:13px;}
   h2{font-family:var(--disp); font-weight:700; font-size:25px; letter-spacing:-.005em;}
   .lede{font-size:14.5px; color:var(--ink-2); max-width:70ch; margin:10px 0 22px;}
+  .lede + .lede{margin-top:-12px;}
 
   /* ---------- stat strip ---------- */
   .stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); border-top:1px solid var(--border); border-bottom:1px solid var(--border);}
@@ -158,7 +159,8 @@
 
   <section>
     <div class="section-head"><span class="section-num">01</span><h2>데이터</h2></div>
-    <p class="lede">전기도금 베이킹 공정의 열풍건조 설비에서 5초마다 찍은 온도·전류. "로트"(공정 1회, 180초) 하나가 분석의 최소 단위다. 이상 여부는 <b>데이터셋이 제공한 이상 로트 목록</b>을 그대로 라벨로 썼다 — 이 목록이 현장에서 어떤 절차로 만들어졌는지는 가이드북에 설명이 없어 단정하지 않는다.</p>
+    <p class="lede">전기도금 베이킹 공정의 열풍건조 설비에서 5초마다 찍은 온도·전류. "로트"(공정 1회, 180초) 하나가 분석의 최소 단위다.</p>
+    <p class="lede">이상 여부는 <b>데이터셋이 제공한 이상 로트 목록</b>을 그대로 라벨로 썼다 — 이 목록이 현장에서 어떤 절차로 만들어졌는지는 가이드북에 설명이 없어 단정하지 않는다.</p>
     <div class="stats">
       <div class="stat"><span class="n">51,084</span><span class="l">원본 행 (5초 주기)</span></div>
       <div class="stat"><span class="n">33</span><span class="l">수집 일수</span></div>
@@ -193,7 +195,8 @@
 
   <section>
     <div class="section-head"><span class="section-num">03</span><h2>결과 — 네 방법 비교</h2></div>
-    <p class="lede">시험 구간(344로트, 이상 20개). 네 방법 다 재현율 1.0 — 놓친 이상은 0건. 차이는 전부 오탐 수에서 난다. 이 분할에서는 규칙(로트 평균 온도)의 오탐이 0건이었지만, 날짜 기준 롤링 평가로 분할을 바꿔 보면 순위가 뒤집힌다 — 재현율 1.0을 모델의 우수성으로 읽으면 안 되는 이유(표본 크기·분할·임계값 위치)는 <a href="https://github.com/pyj321/kamp-anomaly-detection/blob/main/reports/report.md#65-f1-10을-어떻게-읽어야-하나" target="_blank" rel="noopener">보고서 6.5절</a>에 정리했다.</p>
+    <p class="lede">시험 구간(344로트, 이상 20개). 네 방법 다 재현율 1.0 — 놓친 이상은 0건. 차이는 전부 오탐 수에서 난다.</p>
+    <p class="lede">이 분할에서는 규칙(로트 평균 온도)의 오탐이 0건이었지만, 날짜 기준 롤링 평가로 분할을 바꿔 보면 순위가 뒤집힌다 — 재현율 1.0을 모델의 우수성으로 읽으면 안 되는 이유(표본 크기·분할·임계값 위치)는 <a href="https://github.com/pyj321/kamp-anomaly-detection/blob/main/reports/report.md#65-f1-10을-어떻게-읽어야-하나" target="_blank" rel="noopener">보고서 6.5절</a>에 정리했다.</p>
     <div class="card">
       <div class="legend">
         <span><i style="background:var(--good)"></i>규칙 — 온도</span>
@@ -250,7 +253,8 @@
         </table>
       </div>
     </div>
-    <figcaption><b>모델의 역할이 드러나는 지점은 ③b다.</b> 전류가 실제 이상과 반대로 "상승"하는, 규칙이 전혀 설계되지 않은 방향의 변화에도 IsolationForest·오토인코더는 +5%에서 반응한다 — 어느 센서가 어느 방향이어야 이상인지 미리 정해두지 않은 감시다. 반면 ④(모양만 변화)는 완전히 평탄화해도 둘 다 50%를 못 넘었고, ⑥(약한 이상)에서는 오토인코더가 가장 복잡한 모델인데도 가장 둔감했다(α=0.1 필요, 나머지는 0.03~0.05).</figcaption>
+    <figcaption><b>모델의 역할이 드러나는 지점은 ③b다.</b> 전류가 실제 이상과 반대로 "상승"하는, 규칙이 전혀 설계되지 않은 방향의 변화에도 IsolationForest·오토인코더는 +5%에서 반응한다 — 어느 센서가 어느 방향이어야 이상인지 미리 정해두지 않은 감시다.</figcaption>
+    <figcaption>반면 ④(모양만 변화)는 완전히 평탄화해도 둘 다 50%를 못 넘었고, ⑥(약한 이상)에서는 오토인코더가 가장 복잡한 모델인데도 가장 둔감했다(α=0.1 필요, 나머지는 0.03~0.05).</figcaption>
     <figcaption>② 순간 튐은 극단적인 경우(4지점×10℃)에서 규칙(온도)·오토인코더는 넘지만 IsolationForest는 못 넘는다.</figcaption>
   </section>
 
@@ -269,7 +273,8 @@
         </table>
       </div>
     </div>
-    <figcaption>정상 로트만으로 정규화하는 쪽을 기본값으로 채택했다 — 지금까지는 정규화 통계에 이상 로트(~115℃)가 섞여 들어가 표준편차가 커져 있었다. 이 페이지의 오토인코더 수치는 모두 이 기본값 기준이다. (b)는 트레이드오프라 기본값에 넣지 않았다 — 실제(극단적인) 이상엔 유리하지만, 합성 약한 이상엔 평균 집계보다 더 둔감해진다. 두 변형 다 규칙·IsolationForest 점수에는 영향이 없었다(파이프라인 전체를 재실행해 재확인).</figcaption>
+    <figcaption>정상 로트만으로 정규화하는 쪽을 기본값으로 채택했다 — 지금까지는 정규화 통계에 이상 로트(~115℃)가 섞여 들어가 표준편차가 커져 있었다. 이 페이지의 오토인코더 수치는 모두 이 기본값 기준이다.</figcaption>
+    <figcaption>(b)는 트레이드오프라 기본값에 넣지 않았다 — 실제(극단적인) 이상엔 유리하지만, 합성 약한 이상엔 평균 집계보다 더 둔감해진다. 두 변형 다 규칙·IsolationForest 점수에는 영향이 없었다(파이프라인 전체를 재실행해 재확인).</figcaption>
   </section>
 
   <section>
@@ -304,7 +309,8 @@
         </table>
       </div>
     </div>
-    <figcaption>오토인코더는 8일 중 4일(10/19, 22, 25, 26)에 신호가 켜졌다 — 라벨로 사후 확인했던 드리프트 날(10/22·10/25)을 포함한다. 다만 신호가 켜지는 것과 실제 오탐은 다른 얘기다: rule_temp는 시험 오탐이 0건인데도 신호가 4일 켜진다 — 검증 구간이 6일뿐이라 기준 자체가 과민할 수 있다는 뜻이다.</figcaption>
+    <figcaption>오토인코더는 8일 중 4일(10/19, 22, 25, 26)에 신호가 켜졌다 — 라벨로 사후 확인했던 드리프트 날(10/22·10/25)을 포함한다.</figcaption>
+    <figcaption>다만 신호가 켜지는 것과 실제 오탐은 다른 얘기다: rule_temp는 시험 오탐이 0건인데도 신호가 4일 켜진다 — 검증 구간이 6일뿐이라 기준 자체가 과민할 수 있다는 뜻이다.</figcaption>
     <figcaption>이상 사례가 쌓이면 임계값을 다시 잡는 것이 오탐을 줄이는 방법이다 — 지금 오탐은 모델의 한계가 아니라 임계값을 정상 분포 끝(quantile q=0.99)에 두는 방식의 결과였다(04절 분리 여유 참고, 검증 라벨이 쌓이면 "정상-이상 중간점" 같은 방식으로 다시 잡을 수 있다).</figcaption>
   </section>
 
