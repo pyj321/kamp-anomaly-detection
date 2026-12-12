@@ -1,4 +1,4 @@
-"""점수·임계값·지표. 완료 기준: tests/test_evaluate.py
+"""점수·임계값·지표. 테스트: tests/test_evaluate.py
 
 규칙: 점수가 클수록 이상. 점수 >= 임계값이면 이상으로 판정.
 """

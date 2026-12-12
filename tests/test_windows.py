@@ -1,4 +1,4 @@
-"""windows.py, dataset.py 완료 기준"""
+"""windows.py, dataset.py 테스트"""
 import numpy as np
 import pytest
 

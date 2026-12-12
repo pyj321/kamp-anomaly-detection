@@ -1,4 +1,4 @@
-"""split.py 완료 기준"""
+"""split.py 테스트"""
 import numpy as np
 import pandas as pd
 import pytest

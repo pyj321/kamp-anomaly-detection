@@ -1,4 +1,4 @@
-"""stress.py 완료 기준 — 전부 순수 함수"""
+"""stress.py 테스트 — 전부 순수 함수"""
 import numpy as np
 import pytest
 

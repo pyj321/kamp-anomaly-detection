@@ -1,4 +1,4 @@
-"""model.py 완료 기준"""
+"""model.py 테스트"""
 import pytest
 
 torch = pytest.importorskip("torch")

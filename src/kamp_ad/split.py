@@ -1,4 +1,4 @@
-"""시간순 분할과 정규화. 완료 기준: tests/test_split.py
+"""시간순 분할과 정규화. 테스트: tests/test_split.py
 
 원칙 (docs/02_method_notes.md 1·2절)
 - 섞지 않는다. 시간순으로 정렬한 뒤 앞에서부터 자른다

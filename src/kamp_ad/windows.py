@@ -1,4 +1,4 @@
-"""시계열 → 윈도 배열. 완료 기준: tests/test_windows.py"""
+"""시계열 → 윈도 배열. 테스트: tests/test_windows.py"""
 from __future__ import annotations
 
 import numpy as np

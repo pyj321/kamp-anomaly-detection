@@ -1,4 +1,4 @@
-"""load.py 준비 구역 — 오전/오후 시간 파싱, 라벨 붙이기 완료 기준"""
+"""load.py 준비 구역 — 오전/오후 시간 파싱, 라벨 붙이기 테스트"""
 import pandas as pd
 
 from kamp_ad.load import attach_labels, parse_ampm_datetime, read_error_lot_list

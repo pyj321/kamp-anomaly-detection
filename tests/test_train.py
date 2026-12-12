@@ -1,4 +1,4 @@
-"""train.py, evaluate.reconstruction_errors 완료 기준 (작은 사인파로 빠르게)"""
+"""train.py, evaluate.reconstruction_errors 테스트 (작은 사인파로 빠르게)"""
 import numpy as np
 import pytest
 

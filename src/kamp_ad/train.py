@@ -1,4 +1,4 @@
-"""오토인코더 학습 루프. 완료 기준: tests/test_train.py"""
+"""오토인코더 학습 루프. 테스트: tests/test_train.py"""
 from __future__ import annotations
 
 import copy

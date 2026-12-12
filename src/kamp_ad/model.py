@@ -1,7 +1,4 @@
-"""PyTorch 오토인코더. 완료 기준: tests/test_model.py
-
-docs/01_learning_path.md 2절 참고.
-"""
+"""PyTorch 오토인코더. 테스트: tests/test_model.py"""
 from __future__ import annotations
 
 import torch

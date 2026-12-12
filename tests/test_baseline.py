@@ -1,4 +1,4 @@
-"""baseline.py 완료 기준"""
+"""baseline.py 테스트"""
 import numpy as np
 
 from kamp_ad.baseline import fit_isolation_forest, flatten_windows, isolation_forest_scores, rule_scores

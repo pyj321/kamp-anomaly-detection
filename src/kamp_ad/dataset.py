@@ -1,4 +1,4 @@
-"""윈도 배열을 PyTorch Dataset으로. 완료 기준: tests/test_windows.py의 Dataset 테스트"""
+"""윈도 배열을 PyTorch Dataset으로. 테스트: tests/test_windows.py의 Dataset 테스트"""
 from __future__ import annotations
 
 import numpy as np

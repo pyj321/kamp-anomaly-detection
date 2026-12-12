@@ -1,4 +1,4 @@
-"""기준 모델: IsolationForest. 완료 기준: tests/test_baseline.py
+"""기준 모델: IsolationForest. 테스트: tests/test_baseline.py
 
 오토인코더가 "의미 있게 나은지" 판단하려면 비교 대상이 필요하다. 가장 단순하고 빠른 비교 대상.
 """

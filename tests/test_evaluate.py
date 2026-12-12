@@ -1,4 +1,4 @@
-"""evaluate.py 완료 기준 (reconstruction_errors는 test_train.py에서)"""
+"""evaluate.py 테스트 (reconstruction_errors는 test_train.py에서)"""
 import numpy as np
 import pytest
 
