@@ -110,6 +110,8 @@ rule_temp는 원래 단위로도 확인했다: **정상 로트 평균 온도 최
 
 ### 6.4 분할·임계값에 따른 결과 변화
 
+> 재현: `make robustness` → `results/robustness_rolling.csv`(롤링 평가), `results/robustness_threshold.csv`(임계값 비교)
+
 기본 분할(학습19일/검증6일/시험8일)에서 나온 "오탐 0~7건"이 다른 분할에서도 유지되는지, 날짜 기준 **롤링 평가**로 확인했다(학습 구간을 늘려가며 검증4일·시험4일을 겹치지 않게 이어 붙인 3개 폴드. 임계값 규칙은 기본 분할과 동일하게 검증 정상 점수 quantile q=0.99).
 
 | 분할 | 학습/검증/시험 | 시험 이상 수 | rule_temp | rule_current | IsolationForest | 오토인코더 |
@@ -133,6 +135,8 @@ rule_temp는 원래 단위로도 확인했다: **정상 로트 평균 온도 최
 16개 조합 전부 F1 1.000·오탐 0건이 된다. 이상이 정상과 전혀 겹치지 않으니(6.2절) 중간점은 항상 안전하게 분리한다 — **오탐의 원인은 모델이 아니라 "정상 분포 끝에 임계값을 두는 방식(quantile) + 날짜별 정상 값의 흔들림"이다**(D-020).
 
 ### 6.5 F1 1.0을 어떻게 읽어야 하나
+
+> 재현: `make robustness` — 아래 다섯 가지를 한 번에 다시 돌린다(겹침·신뢰구간·롤링·임계값·전조). 결과는 `results/robustness_rolling.csv`·`robustness_threshold.csv`·`robustness_precursor.csv`
 
 시험 구간 F1 1.000(재현율 1.0, 오탐 0)을 그대로 모델의 우수성으로 읽으면 안 되는 이유를 다섯 가지로 확인했다.
 
@@ -224,7 +228,9 @@ make stress          # 합성 이상 스트레스 테스트
 make variant-check   # 오토인코더 변형 실험
 make score DAY=2021-10-27   # 하루치 점수 매기기
 make replay          # 라벨 없는 재생 모니터링
+make robustness      # F1 1.0 점검 (겹침·신뢰구간·롤링·임계값·전조) — 6.4·6.5절
 make figures         # 보고서 그림 다시 그리기 (지금 기본값 기준)
+make report-pdf      # 이 보고서를 PDF로 변환
 ```
 
 설정은 `configs/dataset.yaml`, 결정 근거는 `docs/decisions.md`(D-001~D-021), 실험 결과 비교는 `results/runs.csv`·`results/stress_test.csv`·`results/variant_check_metrics.csv`에 있다. 시드(42)가 고정돼 있어 매번 같은 숫자가 재현된다.
