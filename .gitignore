@@ -13,6 +13,9 @@ results/*
 !results/stress_test.csv
 !results/stress_test_crossing.csv
 !results/variant_check_metrics.csv
+!results/robustness_rolling.csv
+!results/robustness_threshold.csv
+!results/robustness_precursor.csv
 mlruns/
 
 # 환경
