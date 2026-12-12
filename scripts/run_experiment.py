@@ -160,13 +160,14 @@ def score_autoencoder(X_tr, X_va, X_te, exp, n_features: int, tag: str):
 
 
 def fit_models(
-    cfg: dict, use_clean: bool = False, normal_only_scaler: bool = False, ae_reduction: str = "mean"
+    cfg: dict, use_clean: bool = False, normal_only_scaler: bool = True, ae_reduction: str = "mean"
 ) -> dict:
     """4개 모델(rule_temp, rule_current, iforest, ae)을 실제 데이터로 한 번에 학습하고,
     스트레스 테스트·추론 경로(score_day.py)가 재사용할 산출물 묶음을 돌려준다.
 
-    normal_only_scaler: True면 정규화 평균·표준편차를 학습 구간 "정상 로트만"으로 계산한다
-        (기본 False는 학습 구간 전체 — 이상 로트도 섞여 들어간다). D-01x 변형 실험용.
+    normal_only_scaler: 정규화 평균·표준편차를 어디서 구할지. 기본(True)은 학습 구간 "정상 로트만"
+        — 이상 로트가 정규화 통계에 섞여 표준편차가 커지는 문제를 없앤다(D-014, 전체 기본값으로 채택: D-017).
+        False를 넘기면 이전 기본값(학습 구간 전체)으로 돌아간다 — variant_check.py의 비교용.
     ae_reduction: 오토인코더 복원오차 집계 방식("mean" 또는 "max"). D-01x 변형 실험용.
 
     반환 키: ds, exp, cols, mean, std, iforest_model, ae_model, device, thresholds(모델별 dict),
@@ -338,7 +339,12 @@ def main() -> None:
         train_df, val_df, test_df = split_by_date(df, ds["group_cols"][0], ratios)
     else:
         train_df, val_df, test_df = split.time_ordered_split(df, ds["time_col"], ratios)
-    mean, std = split.fit_scaler(train_df[cols].to_numpy(dtype=float))
+    # 정규화 통계는 학습 구간 "정상 로트만"으로 구한다(D-017, fit_models()와 동일 기본값).
+    if ds.get("label_col"):
+        scaler_rows = train_df[train_df[ds["label_col"]] == ds["normal_label"]]
+    else:
+        scaler_rows = train_df
+    mean, std = split.fit_scaler(scaler_rows[cols].to_numpy(dtype=float))
 
     # 4) 로트별 윈도 → 학습은 정상 윈도만 (윈도를 먼저 만든 뒤 고른다)
     X_tr, y_tr, _, _ = to_windows(train_df, cols, mean, std, ds, exp)
