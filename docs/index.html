@@ -149,6 +149,7 @@
     <h1>제조 설비 센서 이상탐지</h1>
     <p class="subtitle">KAMP <span style="white-space:nowrap">「장비이상 조기탐지 AI 데이터셋」을</span> 활용한 이상탐지 ML·데이터 분석 프로젝트</p>
     <p class="dek">공장 설비 센서 시계열에서 이상 로트를 찾는 방법 네 가지(로트 요약 규칙 2개, IsolationForest, PyTorch 오토인코더)를 비교하고, 적재·품질 점검·스트레스 테스트·추론 경로까지 한 흐름으로 완성했다.</p>
+    <p class="dek">결과가 지나치게 좋아 원인부터 확인했다 — 이상 로트가 정상과 한 번도 겹치지 않는 데이터라 실제 데이터로는 방법 간 우열을 가릴 수 없었고, 그래서 방법 비교는 합성 이상 실험으로 했다.</p>
     <p class="dek note"><b>새로 해 본 영역은 모델 학습과 평가.</b> 적재·품질 점검은 익숙한 영역이라 빠르게 끝내고, 시간 대부분을 모델과 평가 설계에 썼다.</p>
     <div class="hero-stats">
       <div class="hstat"><span class="v good">1.0 재현율</span><span class="l">네 방법·분할 4가지 모두 놓친 이상 0건</span></div>
@@ -167,7 +168,7 @@
       <div class="stat"><span class="n">1,419</span><span class="l">로트 (= 공정 1회, 180초)</span></div>
       <div class="stat"><span class="n accent">111 · 7.8%</span><span class="l">이상 로트</span></div>
     </div>
-    <figcaption style="margin-top:14px;">정상·이상 로트는 온도·전류가 겹치지 않는 완전히 다른 범위에 있다 — 가설(단정 아님): 온도 상승 + 전류 하락이 함께 나타나는 별개의 운전 상태(보고서 4절, D-012).</figcaption>
+    <figcaption style="margin-top:14px;">정상·이상 로트는 온도·전류가 겹치지 않는 완전히 다른 범위에 있다 — 온도가 오르고 전류가 떨어지는 별개의 운전 상태로 보인다(보고서 4절).</figcaption>
   </section>
 
   <section>
@@ -183,7 +184,7 @@
         <div class="pipe-arrow">→</div>
         <div class="pipe-step"><h3>④ 검증 — 임계값</h3><p>258로트<br>quantile q=0.99 (4방법 동일)</p></div>
         <div class="pipe-arrow">→</div>
-        <div class="pipe-step"><h3>⑤ 시험 — 1회 평가</h3><p>344로트<br>PR-AUC·F1·정밀도·재현율</p></div>
+        <div class="pipe-step"><h3>⑤ 시험 — 1회 평가</h3><p>344로트<br>F1·정밀도·재현율</p></div>
       </div>
     </div>
     <ul class="principle-list">
@@ -191,12 +192,19 @@
       <li><b>정규화는 학습 구간 통계로만</b> — 검증·시험엔 그대로 적용, 미래 정보 누수 차단</li>
       <li><b>임계값은 검증 구간에서만, 시험은 단 1회</b> — 네 방법 모두 같은 규칙으로 정함</li>
     </ul>
+    <div class="card" style="margin-top:20px;">
+      <div class="legend">
+        <span><i class="line" style="background:var(--blue)"></i>학습 손실</span>
+        <span><i class="line" style="background:var(--orange)"></i>홀드아웃 손실</span>
+      </div>
+      <div class="chart-wrap"><svg class="wide" id="chart-train" width="100%" viewBox="0 0 900 190"></svg></div>
+      <figcaption>오토인코더 학습 손실(PyTorch) — 정상 로트만으로 50epoch 학습했다.</figcaption>
+    </div>
   </section>
 
   <section>
     <div class="section-head"><span class="section-num">03</span><h2>결과 — 네 방법 비교</h2></div>
     <p class="lede">시험 구간(344로트, 이상 20개). 네 방법 다 재현율 1.0 — 놓친 이상은 0건. 차이는 전부 오탐 수에서 난다.</p>
-    <p class="lede">이 분할에서는 규칙(로트 평균 온도)의 오탐이 0건이었지만, 날짜 기준 롤링 평가로 분할을 바꿔 보면 순위가 뒤집힌다 — 재현율 1.0을 모델의 우수성으로 읽으면 안 되는 이유(표본 크기·분할·임계값 위치)는 <a href="https://github.com/pyj321/kamp-anomaly-detection/blob/main/reports/report.md#65-f1-10을-어떻게-읽어야-하나" target="_blank" rel="noopener">보고서 6.5절</a>에 정리했다.</p>
     <div class="card">
       <div class="legend">
         <span><i style="background:var(--good)"></i>규칙 — 온도</span>
@@ -204,7 +212,7 @@
         <span><i style="background:var(--blue)"></i>IsolationForest</span>
         <span><i style="background:var(--orange)"></i>오토인코더</span>
       </div>
-      <div class="chart-wrap"><svg id="chart-compare" width="100%" viewBox="0 0 640 260"></svg></div>
+      <div class="chart-wrap"><svg id="chart-compare" width="100%" viewBox="0 0 640 240"></svg></div>
       <div class="table-wrap">
         <table class="data">
           <thead><tr><th>방법</th><th>시험 예측(TP+FP)</th><th>F1</th><th>정밀도</th><th>재현율</th></tr></thead>
@@ -212,31 +220,31 @@
         </table>
       </div>
     </div>
-    <figcaption>검증 수치가 네 방법 다 같은 이유: 임계값이 "검증 정상 240로트의 상위 1%"로 정의돼 있어, 어떤 점수든 그 정의상 늘 같은 비율(FP 3건)이 넘는다. 성능 차이는 처음 보는 시험 구간에서 드러난다.</figcaption>
   </section>
 
   <section>
-    <div class="section-head"><span class="section-num">04</span><h2>분리 정도 — 모델끼리 비교할 수 있는 기준</h2></div>
-    <p class="lede">모델 간 비교 가능한 <b>분리 여유</b>(=(이상 최솟값−정상 최댓값)÷시험 정상 점수 표준편차)로 쟀다.</p>
-    <div class="card">
-      <div class="table-wrap">
-        <table class="data">
-          <thead><tr><th>방법</th><th>분리 여유 (표준편차 단위)</th><th>비고</th></tr></thead>
-          <tbody>
-            <tr><td>규칙 — 온도</td><td>137.1</td><td>원 단위: 정상 최댓값 72.1℃ vs 이상 최솟값 115.0℃ (간격 약 43℃)</td></tr>
-            <tr><td>규칙 — 전류</td><td>59.8</td><td>—</td></tr>
-            <tr><td>IsolationForest</td><td>11.1</td><td>—</td></tr>
-            <tr><td>오토인코더</td><td>1036.5</td><td>—</td></tr>
-          </tbody>
-        </table>
+    <div class="section-head"><span class="section-num">04</span><h2>왜 1.0인가</h2></div>
+    <p class="lede">재현율 1.0이 모델이 뛰어나서 나온 값인지 확인했다. 세 가지가 나왔다.</p>
+    <ul class="principle-list">
+      <li><b>겹치지 않는 데이터</b> — 전체 1,419로트에서 정상과 이상의 로트 평균 온도가 <b>약 43℃ 차이</b>로 한 번도 겹치지 않는다.</li>
+      <li><b>날짜를 다르게 나누면 순위가 바뀐다</b> — 학습·시험 구간을 다르게 잘라 다시 시험해 보니 오탐 수 순위가 뒤집혔다(규칙이 가장 나쁜 경우도 있었다).</li>
+      <li><b>임계값 위치가 오탐을 만든다</b> — 임계값을 정상과 이상의 중간에 두면 네 방법 모두 오탐이 0이 된다.</li>
+    </ul>
+    <div class="card" style="margin-top:20px;">
+      <div class="legend">
+        <span><i class="dot" style="background:var(--good)"></i>정상 (324로트)</span>
+        <span><i class="dot" style="background:var(--critical)"></i>이상 (20로트)</span>
+        <span><i class="line" style="background:var(--ink-muted)"></i>오토인코더 임계값</span>
       </div>
+      <div class="chart-wrap"><svg class="wide" id="chart-scores" width="100%" viewBox="0 0 900 320"></svg></div>
+      <figcaption>시험 구간 전체 로트의 오토인코더 복원오차(로그 눈금). 정상은 0.1 근처에 모여 있고 이상은 100 위에 따로 떨어져 있다 — 임계값을 그 사이 어디에 두느냐가 오탐 수를 정한다.</figcaption>
     </div>
-    <figcaption>분리 여유는 오토인코더가 가장 크지만 오탐도 가장 많다 — 분리 정도와 판정 기준은 별개다.</figcaption>
+    <p class="lede" style="margin-top:22px;"><b>1.0은 데이터 특성이고, 오탐 차이는 임계값 위치에서 나온다.</b> 그래서 방법 간 비교는 실제 데이터가 아니라 합성 이상 실험(05절)으로 했다. 자세한 확인 과정은 <a href="https://github.com/pyj321/kamp-anomaly-detection/blob/main/reports/report.md" target="_blank" rel="noopener">보고서 6절</a>에 있다.</p>
   </section>
 
   <section>
-    <div class="section-head"><span class="section-num">05</span><h2>합성 이상 스트레스 테스트</h2></div>
-    <p class="lede">실제 이상이 규칙 한 줄로 잡힐 만큼 뚜렷했기 때문에, 모델이 왜 필요한지는 따로 확인해야 했다. 시험 구간 <b>정상 로트의 복사본</b>에 합성 이상(실제 데이터 아님)을 주입해 유형×크기별 탐지율이 50%를 처음 넘는 크기를 비교했다.</p>
+    <div class="section-head"><span class="section-num">05</span><h2>합성 이상 실험</h2></div>
+    <p class="lede">실제 데이터로 우열을 가릴 수 없으니, 시험 구간 <b>정상 로트의 복사본</b>에 합성 이상(실제 데이터 아님)을 주입해 유형×크기별 탐지율이 50%를 처음 넘는 크기를 비교했다.</p>
     <div class="card">
       <div class="table-wrap">
         <table class="data">
@@ -247,42 +255,24 @@
             <tr><td>③a 전류 하락(실제 방향)</td><td class="miss">못 넘음</td><td class="hit">-5%</td><td class="miss">못 넘음</td><td>-5%</td></tr>
             <tr><td>③b 전류 상승(반대·미지 방향)</td><td class="miss">못 넘음</td><td class="miss">못 넘음</td><td class="hit">+5%</td><td class="hit">+5%</td></tr>
             <tr><td>④ 기울기만 변화(평균 유지)</td><td class="miss">못 넘음</td><td class="miss">못 넘음</td><td class="miss">못 넘음(최대 32%)</td><td class="miss">못 넘음(최대 25%)</td></tr>
-            <tr><td>⑤ 고착·결측</td><td colspan="4" style="text-align:center; color:var(--ink-muted)">품질 게이트가 전담 (07절)</td></tr>
+            <tr><td>⑤ 고착·결측</td><td colspan="4" style="text-align:center; color:var(--ink-muted)">품질 게이트가 전담 (06절)</td></tr>
             <tr><td>⑥ 실제 이상의 약한 버전</td><td class="hit">α=0.03</td><td>α=0.03</td><td>α=0.05</td><td>α=0.1</td></tr>
           </tbody>
         </table>
       </div>
     </div>
-    <figcaption><b>모델의 역할이 드러나는 지점은 ③b다.</b> 전류가 실제 이상과 반대로 "상승"하는, 규칙이 전혀 설계되지 않은 방향의 변화에도 IsolationForest·오토인코더는 +5%에서 반응한다 — 어느 센서가 어느 방향이어야 이상인지 미리 정해두지 않은 감시다.</figcaption>
-    <figcaption>반면 ④(모양만 변화)는 완전히 평탄화해도 둘 다 50%를 못 넘었고, ⑥(약한 이상)에서는 오토인코더가 가장 복잡한 모델인데도 가장 둔감했다(α=0.1 필요, 나머지는 0.03~0.05).</figcaption>
-    <figcaption>② 순간 튐은 극단적인 경우(4지점×10℃)에서 규칙(온도)·오토인코더는 넘지만 IsolationForest는 못 넘는다.</figcaption>
+    <figcaption><b>핵심은 ③b다.</b> 전류가 실제 이상과 반대로 "상승"하는, 규칙이 전혀 설계되지 않은 방향의 변화를 모델만 잡아낸다 — 어느 센서가 어느 방향이어야 이상인지 미리 정해두지 않은 감시다.</figcaption>
+    <figcaption>반면 ④(모양만 변화)는 완전히 평탄화해도 네 방법 모두 못 잡았고, ⑥(약한 이상)에서는 오토인코더가 가장 복잡한 모델인데도 가장 둔감했다.</figcaption>
+    <figcaption>α는 실제 이상(학습 구간 이상·정상 평균 차이)을 몇 배로 줄였는지를 뜻한다 — α=0.1이면 온도 약 +4.6℃.</figcaption>
+    <figcaption>오토인코더는 정규화 통계를 정상 로트만으로 다시 구해 시험 F1이 0.784 → 0.851로 올랐다.</figcaption>
   </section>
 
   <section>
-    <div class="section-head"><span class="section-num">06</span><h2>오토인코더 변형 실험</h2></div>
-    <p class="lede">구조 한계를 보강할 수 있는지 두 가지를 시험했다 — 실제 데이터 지표와 스트레스 테스트(②순간튐·⑥약한이상)를 나란히.</p>
-    <div class="card">
-      <div class="table-wrap">
-        <table class="data">
-          <thead><tr><th>설정</th><th>시험 F1</th><th>② 탐지율</th><th>⑥ 탐지율</th></tr></thead>
-          <tbody>
-            <tr><td>기존 기본(평균 집계·전체 정규화)</td><td>0.784</td><td>0.238</td><td>0.130</td></tr>
-            <tr><td><b>현재 기본(정상 로트만 정규화) — 채택</b></td><td class="hit">0.851</td><td class="hit">0.664</td><td class="hit">0.380</td></tr>
-            <tr><td>(b) 로트 점수를 "최댓값 오차"로</td><td class="hit">0.889</td><td class="miss">0.012</td><td class="miss">0.000</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-    <figcaption>정상 로트만으로 정규화하는 쪽을 기본값으로 채택했다 — 지금까지는 정규화 통계에 이상 로트(~115℃)가 섞여 들어가 표준편차가 커져 있었다. 이 페이지의 오토인코더 수치는 모두 이 기본값 기준이다.</figcaption>
-    <figcaption>(b)는 트레이드오프라 기본값에 넣지 않았다 — 실제(극단적인) 이상엔 유리하지만, 합성 약한 이상엔 평균 집계보다 더 둔감해진다. 두 변형 다 규칙·IsolationForest 점수에는 영향이 없었다(파이프라인 전체를 재실행해 재확인).</figcaption>
-  </section>
-
-  <section>
-    <div class="section-head"><span class="section-num">07</span><h2>운영 — 품질 게이트 → 규칙 → 모델 → 설명</h2></div>
-    <p class="lede">현장에 적용한다면 판정은 4층 구조를 거친다.</p>
+    <div class="section-head"><span class="section-num">06</span><h2>운영 — 품질 게이트 → 규칙 → 모델 → 설명</h2></div>
+    <p class="lede">현장에 적용한다면 판정은 4단계를 거친다.</p>
     <div class="card">
       <div class="pipe">
-        <div class="pipe-step"><h3>1. 품질 게이트</h3><p>결측·고착이면 모델에 안 넘기고 판정 보류. 이전엔 결측 점수(NaN)가 조용히 "정상"으로 빠지고 있었다 — 안전장치로 막음</p></div>
+        <div class="pipe-step"><h3>1. 품질 게이트</h3><p>결측·고착이면 모델에 안 넘기고 판정 보류. <b>일부러 결측을 넣어 시험하다가, 결측 로트가 "정상"으로 조용히 통과하던 버그를 찾아 막았다.</b></p></div>
         <div class="pipe-arrow">→</div>
         <div class="pipe-step"><h3>2. 규칙 경고</h3><p>온도 상승 또는 전류 하락 — 알려진 이상 패턴</p></div>
         <div class="pipe-arrow">→</div>
@@ -291,90 +281,18 @@
         <div class="pipe-step"><h3>4. 설명</h3><p>규칙이면 어떤 규칙, 오토인코더면 "어느 센서, 몇 초 지점"</p></div>
       </div>
     </div>
-    <p class="lede" style="margin-top:22px; margin-bottom:10px;"><b>기준 점검 신호(라벨 없이)</b> — "재학습"은 규칙처럼 학습이 없는 방법엔 맞지 않아 이렇게 부른다. 하루 약 40로트에서 "정상 점수 99백분위"는 사실상 최댓값이라 노이즈가 컸다. 대신 그날 <b>전체 로트 점수의 중앙값</b>을 검증 구간 기준(평균±2표준편차)과 비교했다.</p>
-    <div class="card">
-      <div class="table-wrap">
-        <table class="data">
-          <thead><tr><th>날짜</th><th>규칙·온도</th><th>규칙·전류</th><th>IsolationForest</th><th>오토인코더</th></tr></thead>
-          <tbody>
-            <tr><td>10-18</td><td class="hit">신호</td><td class="hit">신호</td><td>—</td><td>—</td></tr>
-            <tr><td>10-19</td><td>—</td><td class="hit">신호</td><td>—</td><td class="hit">신호</td></tr>
-            <tr><td>10-20</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><td>10-21</td><td class="hit">신호</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><td>10-22</td><td class="hit">신호</td><td>—</td><td>—</td><td class="hit">신호</td></tr>
-            <tr><td>10-25</td><td class="hit">신호</td><td>—</td><td class="hit">신호</td><td class="hit">신호</td></tr>
-            <tr><td>10-26</td><td>—</td><td>—</td><td>—</td><td class="hit">신호</td></tr>
-            <tr><td>10-27</td><td>—</td><td class="hit">신호</td><td class="hit">신호</td><td>—</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-    <figcaption>오토인코더는 8일 중 4일(10/19, 22, 25, 26)에 신호가 켜졌다 — 라벨로 사후 확인했던 드리프트 날(10/22·10/25)을 포함한다.</figcaption>
-    <figcaption>다만 신호가 켜지는 것과 실제 오탐은 다른 얘기다: rule_temp는 시험 오탐이 0건인데도 신호가 4일 켜진다 — 검증 구간이 6일뿐이라 기준 자체가 과민할 수 있다는 뜻이다.</figcaption>
-    <figcaption>이상 사례가 쌓이면 임계값을 다시 잡는 것이 오탐을 줄이는 방법이다 — 지금 오탐은 모델의 한계가 아니라 임계값을 정상 분포 끝(quantile q=0.99)에 두는 방식의 결과였다(04절 분리 여유 참고, 검증 라벨이 쌓이면 "정상-이상 중간점" 같은 방식으로 다시 잡을 수 있다).</figcaption>
+    <figcaption>이상 사례가 쌓이면 임계값을 다시 잡는다 — 지금 오탐은 모델의 한계가 아니라 임계값 위치의 결과이기 때문이다(04절).</figcaption>
   </section>
 
   <section>
-    <div class="section-head"><span class="section-num">08</span><h2>엔지니어링 완성도</h2></div>
-    <div class="stats">
-      <div class="stat"><span class="n">46 / 46</span><span class="l">테스트 통과</span></div>
-      <div class="stat"><span class="n">1건</span><span class="l">차단한 숨은 버그 — NaN 점수가 조용히 "정상"으로 빠지던 문제(D-015)</span></div>
-      <div class="stat"><span class="n">15</span><span class="l">make 명령으로 처음부터 재현</span></div>
-      <div class="stat"><span class="n">21</span><span class="l">문서화된 설계 결정(정정 포함)</span></div>
-    </div>
-  </section>
-
-  <section>
-    <div class="section-head"><span class="section-num">09</span><h2>학습 곡선 · 시험 구간 점수 분포</h2></div>
-    <p class="lede">오토인코더는 배치 128, Adam(lr=1e-3)으로 최대 50epoch 학습했다(조기 종료 안 걸림, 50epoch 내내 손실이 줄었다). 오른쪽은 시험 구간 전체 로트의 복원오차 — 로그 스케일로도 정상·이상이 완전히 분리된다.</p>
-    <div class="card">
-      <div class="legend">
-        <span><i class="line" style="background:var(--blue)"></i>학습 손실</span>
-        <span><i class="line" style="background:var(--orange)"></i>홀드아웃 손실</span>
-      </div>
-      <div class="chart-wrap"><svg class="wide" id="chart-train" width="100%" viewBox="0 0 900 260"></svg></div>
-    </div>
-    <div class="card" style="margin-top:16px;">
-      <div class="legend">
-        <span><i class="dot" style="background:var(--good)"></i>정상 (324로트)</span>
-        <span><i class="dot" style="background:var(--critical)"></i>이상 (20로트)</span>
-        <span><i class="line" style="background:var(--ink-muted)"></i>오토인코더 임계값</span>
-      </div>
-      <div class="chart-wrap"><svg class="wide" id="chart-scores" width="100%" viewBox="0 0 900 320"></svg></div>
-    </div>
-  </section>
-
-  <section>
-    <div class="section-head"><span class="section-num">10</span><h2>오류 분석 — 공통 오탐 로트</h2></div>
-    <p class="lede">오탐 7개(오토인코더)는 전부 임계값(0.402) 바로 위(0.41~0.56)에 몰린 경계 케이스였다. 그중 점수가 가장 높은 오탐(0.560, 10/22 로트36)은 IsolationForest와도 공통으로 틀린 유일한 사례다. 이웃 로트는 온도가 매끈하게 떨어지는데, 이 로트만 36구간 중 4번 순간적으로 튄다(최대 82.6℃) — 라벨은 정상이지만 패턴은 분명 이례적이다.</p>
-    <div class="card">
-      <div class="legend">
-        <span><i class="line" style="background:var(--good)"></i>정상 (로트35)</span>
-        <span><i class="line" style="background:var(--warning)"></i>오탐 — 두 모델 공통 (로트36)</span>
-        <span><i class="line" style="background:var(--critical)"></i>진짜 이상 (로트24, 다른 날)</span>
-      </div>
-      <div class="chart-wrap"><svg class="wide" id="chart-curves" width="100%" viewBox="0 0 900 300"></svg></div>
-    </div>
-  </section>
-
-  <section>
-    <div class="section-head"><span class="section-num">11</span><h2>다음에 해보고 싶은 것</h2></div>
-    <div class="limits">
-      <p class="limit"><b>LSTM 오토인코더.</b> 모양(기울기)만 변화하는 ④를 더 잘 잡을지 — 지금 Dense 구조는 완전히 평탄화해도 못 잡는다. ②(순간 튐)는 극단적인 경우에서만 겨우 잡는다.</p>
-      <p class="limit"><b>로트 시작 후 몇 초 만에 판별할 수 있는지.</b> 지금은 로트가 끝난 뒤(180초) 전체를 보고 판정한다 — 앞 36초·72초만 보고도 같은 판정이 되는지 확인하면 공정 중 조기 판별로 이어질 수 있다.</p>
-      <p class="limit"><b>기준 점검 신호 보강.</b> 중앙값 신호가 rule_temp에는 과민하다(오탐 0건인데도 4일 켜짐) — 검증 구간을 늘리거나 다른 통계(IQR 등)로 개선 여지가 있다.</p>
-    </div>
-  </section>
-
-  <section>
-    <div class="section-head"><span class="section-num">12</span><h2>한계</h2></div>
+    <div class="section-head"><span class="section-num">07</span><h2>한계와 다음 단계</h2></div>
     <div class="limits">
       <p class="limit"><b>규모.</b> 설비 1대, 33일치(1,419로트)뿐이라 계절·설비 노후화에 따른 변화는 확인할 수 없다.</p>
-      <p class="limit"><b>라벨 해상도·출처.</b> 라벨이 로트(180초) 단위이고, 어떤 절차로 만들어졌는지도 가이드북에 없다.</p>
-      <p class="limit"><b>모양 변화에 둔감.</b> ④(기울기만 변화, 평균 유지)는 완전히 평탄화해도 어느 모델도 50%를 못 넘는다. ②(순간 튐)는 극단적인 경우(4지점×10℃)에서만 규칙(온도)·오토인코더가 겨우 넘고, IsolationForest는 여전히 못 넘는다.</p>
-      <p class="limit"><b>라벨 없는 신호의 신뢰도.</b> 중앙값 기반 신호는 오토인코더 드리프트 날(10/22·10/25)을 잡지만, rule_temp는 시험 오탐이 0건인데도 4일이나 신호가 켜진다 — 검증 참조가 6일뿐이라 기준 자체가 과민할 수 있다.</p>
-      <p class="limit"><b>시험 이상 수.</b> 20개뿐이라, 재현율·정밀도 20/20의 95% 신뢰구간이 [0.832, 1.000]일 만큼 표본이 작다. 더 많고 미묘한 이상이 쌓이면 지금처럼 깔끔히 분리되지 않을 수 있다.</p>
-      <p class="limit"><b>전조 신호가 없다.</b> 이상 블록 시작 직전 1~3개 정상 로트를 봐도 일반 정상 분포에서 벗어나지 않는다 — 이 데이터로는 이상 상태 판별만 확인했고, 미리 알아채는 조기탐지는 확인하지 못했다.</p>
+      <p class="limit"><b>라벨 출처를 모른다.</b> 이상 로트 목록이 어떤 절차로 만들어졌는지 가이드북에 설명이 없다.</p>
+      <p class="limit"><b>모양 변화를 못 잡는다.</b> 평균은 그대로 두고 기울기만 바꾸면 네 방법 모두 절반을 못 넘겼다.</p>
+      <p class="limit"><b>시험 이상이 20개뿐이다.</b> 표본이 작아 지금 수치를 그대로 일반화하기 어렵다.</p>
+      <p class="limit"><b>전조가 보이지 않는다.</b> 이상 직전 로트에서 전조가 보이지 않아, 미리 알아채는 조기탐지는 확인하지 못했다 — 이 데이터로 확인한 것은 이상 "상태 판별"이다.</p>
+      <p class="limit"><b>다음 단계.</b> 가이드북이 쓰는 LSTM 오토인코더로 모양 변화를 잡을 수 있는지, 그리고 로트가 끝나기 전 몇 초 만에 판별할 수 있는지.</p>
     </div>
   </section>
 
@@ -383,7 +301,7 @@
       <span class="chip">Python</span><span class="chip">PyTorch</span><span class="chip">scikit-learn</span>
       <span class="chip">pandas</span><span class="chip">IsolationForest</span><span class="chip">Autoencoder</span>
     </div>
-    <p>저장소: <a href="https://github.com/pyj321/kamp-anomaly-detection" target="_blank" rel="noopener">github.com/pyj321/kamp-anomaly-detection</a> — 결과 보고서, 결정 기록(D-001~D-021), 테스트 전부 포함</p>
+    <p>저장소: <a href="https://github.com/pyj321/kamp-anomaly-detection" target="_blank" rel="noopener">github.com/pyj321/kamp-anomaly-detection</a> — 결과 보고서·코드·테스트 포함</p>
     <p>데이터: 중소벤처기업부, Korea AI Manufacturing Platform(KAMP), 장비이상 조기탐지 AI 데이터셋, KAIST(㈜에이비에이치, ㈜임픽스), 2021.12.27., www.kamp-ai.kr</p>
   </footer>
 
@@ -392,7 +310,7 @@
 <div id="tooltip"></div>
 
 <script>
-const DATA = {"compare": [{"model": "rule_temp", "val": {"pr_auc": 1.0, "f1": 0.9230769230769231, "precision": 0.8571428571428571, "recall": 1.0}, "test": {"pr_auc": 1.0, "f1": 1.0, "precision": 1.0, "recall": 1.0}, "threshold": -0.23168886435548725}, {"model": "rule_current", "val": {"pr_auc": 1.0, "f1": 0.9230769230769231, "precision": 0.8571428571428571, "recall": 1.0}, "test": {"pr_auc": 1.0, "f1": 0.975609756097561, "precision": 0.9523809523809523, "recall": 1.0}, "threshold": -0.18477245146775137}, {"model": "iforest", "val": {"pr_auc": 1.0, "f1": 0.9230769230769231, "precision": 0.8571428571428571, "recall": 1.0}, "test": {"pr_auc": 1.0, "f1": 0.975609756097561, "precision": 0.9523809523809523, "recall": 1.0}, "threshold": 0.4700778084666411}, {"model": "ae", "val": {"pr_auc": 1.0, "f1": 0.9230769230769231, "precision": 0.8571428571428571, "recall": 1.0}, "test": {"pr_auc": 1.0, "f1": 0.851063829787234, "precision": 0.7407407407407407, "recall": 1.0}, "threshold": 0.4016769528388977}], "test_scores": [{"score": 0.0658, "label": 0, "date": "2021-10-18", "process": 1}, {"score": 0.08835, "label": 0, "date": "2021-10-18", "process": 2}, {"score": 0.30849, "label": 0, "date": "2021-10-18", "process": 3}, {"score": 0.3101, "label": 0, "date": "2021-10-18", "process": 4}, {"score": 0.16763, "label": 0, "date": "2021-10-18", "process": 5}, {"score": 0.08597, "label": 0, "date": "2021-10-18", "process": 6}, {"score": 0.09931, "label": 0, "date": "2021-10-18", "process": 7}, {"score": 0.08137, "label": 0, "date": "2021-10-18", "process": 8}, {"score": 0.0509, "label": 0, "date": "2021-10-18", "process": 9}, {"score": 0.17878, "label": 0, "date": "2021-10-18", "process": 10}, {"score": 102.86697, "label": 1, "date": "2021-10-18", "process": 11}, {"score": 104.50912, "label": 1, "date": "2021-10-18", "process": 12}, {"score": 102.76584, "label": 1, "date": "2021-10-18", "process": 13}, {"score": 0.07624, "label": 0, "date": "2021-10-18", "process": 14}, {"score": 108.73502, "label": 1, "date": "2021-10-18", "process": 15}, {"score": 107.57423, "label": 1, "date": "2021-10-18", "process": 16}, {"score": 110.38317, "label": 1, "date": "2021-10-18", "process": 17}, {"score": 0.14948, "label": 0, "date": "2021-10-18", "process": 18}, {"score": 0.07356, "label": 0, "date": "2021-10-18", "process": 19}, {"score": 0.41879, "label": 0, "date": "2021-10-18", "process": 20}, {"score": 0.51058, "label": 0, "date": "2021-10-18", "process": 21}, {"score": 0.05673, "label": 0, "date": "2021-10-18", "process": 22}, {"score": 0.28728, "label": 0, "date": "2021-10-18", "process": 23}, {"score": 0.09054, "label": 0, "date": "2021-10-18", "process": 24}, {"score": 0.06722, "label": 0, "date": "2021-10-18", "process": 25}, {"score": 0.07988, "label": 0, "date": "2021-10-18", "process": 26}, {"score": 0.17294, "label": 0, "date": "2021-10-18", "process": 27}, {"score": 0.07458, "label": 0, "date": "2021-10-18", "process": 28}, {"score": 0.17126, "label": 0, "date": "2021-10-18", "process": 29}, {"score": 0.05964, "label": 0, "date": "2021-10-18", "process": 30}, {"score": 0.10463, "label": 0, "date": "2021-10-18", "process": 31}, {"score": 0.18612, "label": 0, "date": "2021-10-18", "process": 32}, {"score": 0.07174, "label": 0, "date": "2021-10-18", "process": 33}, {"score": 0.04366, "label": 0, "date": "2021-10-18", "process": 34}, {"score": 0.37654, "label": 0, "date": "2021-10-18", "process": 35}, {"score": 0.05694, "label": 0, "date": "2021-10-18", "process": 36}, {"score": 0.14263, "label": 0, "date": "2021-10-18", "process": 37}, {"score": 0.085, "label": 0, "date": "2021-10-18", "process": 38}, {"score": 0.05046, "label": 0, "date": "2021-10-18", "process": 39}, {"score": 0.10706, "label": 0, "date": "2021-10-18", "process": 40}, {"score": 0.06234, "label": 0, "date": "2021-10-18", "process": 41}, {"score": 0.41438, "label": 0, "date": "2021-10-18", "process": 42}, {"score": 0.0585, "label": 0, "date": "2021-10-18", "process": 43}, {"score": 0.05837, "label": 0, "date": "2021-10-19", "process": 1}, {"score": 0.35915, "label": 0, "date": "2021-10-19", "process": 2}, {"score": 0.05313, "label": 0, "date": "2021-10-19", "process": 3}, {"score": 0.29046, "label": 0, "date": "2021-10-19", "process": 4}, {"score": 0.06961, "label": 0, "date": "2021-10-19", "process": 5}, {"score": 0.12973, "label": 0, "date": "2021-10-19", "process": 6}, {"score": 0.06915, "label": 0, "date": "2021-10-19", "process": 7}, {"score": 0.25901, "label": 0, "date": "2021-10-19", "process": 8}, {"score": 0.06431, "label": 0, "date": "2021-10-19", "process": 9}, {"score": 0.22951, "label": 0, "date": "2021-10-19", "process": 10}, {"score": 0.07092, "label": 0, "date": "2021-10-19", "process": 11}, {"score": 0.11331, "label": 0, "date": "2021-10-19", "process": 12}, {"score": 0.06173, "label": 0, "date": "2021-10-19", "process": 13}, {"score": 0.20223, "label": 0, "date": "2021-10-19", "process": 14}, {"score": 0.04969, "label": 0, "date": "2021-10-19", "process": 15}, {"score": 0.06678, "label": 0, "date": "2021-10-19", "process": 16}, {"score": 0.07017, "label": 0, "date": "2021-10-19", "process": 17}, {"score": 0.17328, "label": 0, "date": "2021-10-19", "process": 18}, {"score": 0.20424, "label": 0, "date": "2021-10-19", "process": 19}, {"score": 0.15795, "label": 0, "date": "2021-10-19", "process": 20}, {"score": 0.26003, "label": 0, "date": "2021-10-19", "process": 21}, {"score": 0.07538, "label": 0, "date": "2021-10-19", "process": 22}, {"score": 0.07476, "label": 0, "date": "2021-10-19", "process": 23}, {"score": 111.55417, "label": 1, "date": "2021-10-19", "process": 24}, {"score": 108.5247, "label": 1, "date": "2021-10-19", "process": 25}, {"score": 106.79726, "label": 1, "date": "2021-10-19", "process": 26}, {"score": 0.13958, "label": 0, "date": "2021-10-19", "process": 27}, {"score": 0.0856, "label": 0, "date": "2021-10-19", "process": 28}, {"score": 0.06165, "label": 0, "date": "2021-10-19", "process": 29}, {"score": 0.06489, "label": 0, "date": "2021-10-19", "process": 30}, {"score": 0.29188, "label": 0, "date": "2021-10-19", "process": 31}, {"score": 0.07066, "label": 0, "date": "2021-10-19", "process": 32}, {"score": 0.08644, "label": 0, "date": "2021-10-19", "process": 33}, {"score": 0.30677, "label": 0, "date": "2021-10-19", "process": 34}, {"score": 0.10333, "label": 0, "date": "2021-10-19", "process": 35}, {"score": 0.16478, "label": 0, "date": "2021-10-19", "process": 36}, {"score": 0.23445, "label": 0, "date": "2021-10-19", "process": 37}, {"score": 0.14534, "label": 0, "date": "2021-10-19", "process": 38}, {"score": 0.08739, "label": 0, "date": "2021-10-19", "process": 39}, {"score": 0.24717, "label": 0, "date": "2021-10-19", "process": 40}, {"score": 113.13087, "label": 1, "date": "2021-10-19", "process": 41}, {"score": 103.8414, "label": 1, "date": "2021-10-19", "process": 42}, {"score": 99.39169, "label": 1, "date": "2021-10-19", "process": 43}, {"score": 0.06893, "label": 0, "date": "2021-10-20", "process": 1}, {"score": 0.08912, "label": 0, "date": "2021-10-20", "process": 2}, {"score": 0.11725, "label": 0, "date": "2021-10-20", "process": 3}, {"score": 0.20312, "label": 0, "date": "2021-10-20", "process": 4}, {"score": 0.16578, "label": 0, "date": "2021-10-20", "process": 5}, {"score": 0.07683, "label": 0, "date": "2021-10-20", "process": 6}, {"score": 0.27167, "label": 0, "date": "2021-10-20", "process": 7}, {"score": 0.2607, "label": 0, "date": "2021-10-20", "process": 8}, {"score": 0.29268, "label": 0, "date": "2021-10-20", "process": 9}, {"score": 0.07953, "label": 0, "date": "2021-10-20", "process": 10}, {"score": 0.08535, "label": 0, "date": "2021-10-20", "process": 11}, {"score": 0.13325, "label": 0, "date": "2021-10-20", "process": 12}, {"score": 0.08646, "label": 0, "date": "2021-10-20", "process": 13}, {"score": 0.11857, "label": 0, "date": "2021-10-20", "process": 14}, {"score": 0.30752, "label": 0, "date": "2021-10-20", "process": 15}, {"score": 103.94551, "label": 1, "date": "2021-10-20", "process": 16}, {"score": 110.32584, "label": 1, "date": "2021-10-20", "process": 17}, {"score": 0.09669, "label": 0, "date": "2021-10-20", "process": 18}, {"score": 0.28446, "label": 0, "date": "2021-10-20", "process": 19}, {"score": 0.08075, "label": 0, "date": "2021-10-20", "process": 20}, {"score": 0.04594, "label": 0, "date": "2021-10-20", "process": 21}, {"score": 0.05619, "label": 0, "date": "2021-10-20", "process": 22}, {"score": 0.04757, "label": 0, "date": "2021-10-20", "process": 23}, {"score": 0.0762, "label": 0, "date": "2021-10-20", "process": 24}, {"score": 0.11699, "label": 0, "date": "2021-10-20", "process": 25}, {"score": 0.07773, "label": 0, "date": "2021-10-20", "process": 26}, {"score": 0.18371, "label": 0, "date": "2021-10-20", "process": 27}, {"score": 0.23439, "label": 0, "date": "2021-10-20", "process": 28}, {"score": 0.26284, "label": 0, "date": "2021-10-20", "process": 29}, {"score": 0.13962, "label": 0, "date": "2021-10-20", "process": 30}, {"score": 0.2292, "label": 0, "date": "2021-10-20", "process": 31}, {"score": 0.22737, "label": 0, "date": "2021-10-20", "process": 32}, {"score": 0.07185, "label": 0, "date": "2021-10-20", "process": 33}, {"score": 0.22311, "label": 0, "date": "2021-10-20", "process": 34}, {"score": 0.1199, "label": 0, "date": "2021-10-20", "process": 35}, {"score": 0.06402, "label": 0, "date": "2021-10-20", "process": 36}, {"score": 0.23759, "label": 0, "date": "2021-10-20", "process": 37}, {"score": 0.08816, "label": 0, "date": "2021-10-20", "process": 38}, {"score": 0.24846, "label": 0, "date": "2021-10-20", "process": 39}, {"score": 0.06761, "label": 0, "date": "2021-10-20", "process": 40}, {"score": 0.05655, "label": 0, "date": "2021-10-20", "process": 41}, {"score": 0.26561, "label": 0, "date": "2021-10-20", "process": 42}, {"score": 0.08243, "label": 0, "date": "2021-10-20", "process": 43}, {"score": 0.06194, "label": 0, "date": "2021-10-21", "process": 1}, {"score": 0.15842, "label": 0, "date": "2021-10-21", "process": 2}, {"score": 0.12363, "label": 0, "date": "2021-10-21", "process": 3}, {"score": 0.09143, "label": 0, "date": "2021-10-21", "process": 4}, {"score": 0.10013, "label": 0, "date": "2021-10-21", "process": 5}, {"score": 0.04718, "label": 0, "date": "2021-10-21", "process": 6}, {"score": 0.14249, "label": 0, "date": "2021-10-21", "process": 7}, {"score": 0.05955, "label": 0, "date": "2021-10-21", "process": 8}, {"score": 0.06228, "label": 0, "date": "2021-10-21", "process": 9}, {"score": 0.06771, "label": 0, "date": "2021-10-21", "process": 10}, {"score": 0.19109, "label": 0, "date": "2021-10-21", "process": 11}, {"score": 0.09797, "label": 0, "date": "2021-10-21", "process": 12}, {"score": 0.13167, "label": 0, "date": "2021-10-21", "process": 13}, {"score": 0.15568, "label": 0, "date": "2021-10-21", "process": 14}, {"score": 0.09392, "label": 0, "date": "2021-10-21", "process": 15}, {"score": 0.21346, "label": 0, "date": "2021-10-21", "process": 16}, {"score": 0.18727, "label": 0, "date": "2021-10-21", "process": 17}, {"score": 0.14596, "label": 0, "date": "2021-10-21", "process": 18}, {"score": 0.09114, "label": 0, "date": "2021-10-21", "process": 19}, {"score": 0.07291, "label": 0, "date": "2021-10-21", "process": 20}, {"score": 0.16811, "label": 0, "date": "2021-10-21", "process": 21}, {"score": 0.05674, "label": 0, "date": "2021-10-21", "process": 22}, {"score": 0.36012, "label": 0, "date": "2021-10-21", "process": 23}, {"score": 0.08561, "label": 0, "date": "2021-10-21", "process": 24}, {"score": 0.07347, "label": 0, "date": "2021-10-21", "process": 25}, {"score": 0.10057, "label": 0, "date": "2021-10-21", "process": 26}, {"score": 0.07514, "label": 0, "date": "2021-10-21", "process": 27}, {"score": 0.19053, "label": 0, "date": "2021-10-21", "process": 28}, {"score": 0.08961, "label": 0, "date": "2021-10-21", "process": 29}, {"score": 0.06955, "label": 0, "date": "2021-10-21", "process": 30}, {"score": 0.05306, "label": 0, "date": "2021-10-21", "process": 31}, {"score": 0.06725, "label": 0, "date": "2021-10-21", "process": 32}, {"score": 0.07435, "label": 0, "date": "2021-10-21", "process": 33}, {"score": 0.04333, "label": 0, "date": "2021-10-21", "process": 34}, {"score": 0.10638, "label": 0, "date": "2021-10-21", "process": 35}, {"score": 0.13102, "label": 0, "date": "2021-10-21", "process": 36}, {"score": 0.10495, "label": 0, "date": "2021-10-21", "process": 37}, {"score": 0.09109, "label": 0, "date": "2021-10-21", "process": 38}, {"score": 0.25728, "label": 0, "date": "2021-10-21", "process": 39}, {"score": 0.07217, "label": 0, "date": "2021-10-21", "process": 40}, {"score": 0.12643, "label": 0, "date": "2021-10-21", "process": 41}, {"score": 0.09973, "label": 0, "date": "2021-10-21", "process": 42}, {"score": 0.15116, "label": 0, "date": "2021-10-21", "process": 43}, {"score": 0.08717, "label": 0, "date": "2021-10-22", "process": 1}, {"score": 0.07437, "label": 0, "date": "2021-10-22", "process": 2}, {"score": 0.06346, "label": 0, "date": "2021-10-22", "process": 3}, {"score": 0.12494, "label": 0, "date": "2021-10-22", "process": 4}, {"score": 0.11555, "label": 0, "date": "2021-10-22", "process": 5}, {"score": 0.18424, "label": 0, "date": "2021-10-22", "process": 6}, {"score": 0.09833, "label": 0, "date": "2021-10-22", "process": 7}, {"score": 0.07316, "label": 0, "date": "2021-10-22", "process": 8}, {"score": 0.06426, "label": 0, "date": "2021-10-22", "process": 9}, {"score": 0.07605, "label": 0, "date": "2021-10-22", "process": 10}, {"score": 0.17747, "label": 0, "date": "2021-10-22", "process": 11}, {"score": 0.07158, "label": 0, "date": "2021-10-22", "process": 12}, {"score": 0.23473, "label": 0, "date": "2021-10-22", "process": 13}, {"score": 0.0694, "label": 0, "date": "2021-10-22", "process": 14}, {"score": 0.22875, "label": 0, "date": "2021-10-22", "process": 15}, {"score": 0.079, "label": 0, "date": "2021-10-22", "process": 16}, {"score": 0.06101, "label": 0, "date": "2021-10-22", "process": 17}, {"score": 0.39494, "label": 0, "date": "2021-10-22", "process": 18}, {"score": 0.05651, "label": 0, "date": "2021-10-22", "process": 19}, {"score": 0.07046, "label": 0, "date": "2021-10-22", "process": 20}, {"score": 0.09103, "label": 0, "date": "2021-10-22", "process": 21}, {"score": 0.16258, "label": 0, "date": "2021-10-22", "process": 22}, {"score": 0.03769, "label": 0, "date": "2021-10-22", "process": 23}, {"score": 0.27743, "label": 0, "date": "2021-10-22", "process": 24}, {"score": 0.11992, "label": 0, "date": "2021-10-22", "process": 25}, {"score": 0.2312, "label": 0, "date": "2021-10-22", "process": 26}, {"score": 0.14057, "label": 0, "date": "2021-10-22", "process": 27}, {"score": 0.11324, "label": 0, "date": "2021-10-22", "process": 28}, {"score": 0.20184, "label": 0, "date": "2021-10-22", "process": 29}, {"score": 0.07292, "label": 0, "date": "2021-10-22", "process": 30}, {"score": 0.07365, "label": 0, "date": "2021-10-22", "process": 31}, {"score": 0.06907, "label": 0, "date": "2021-10-22", "process": 32}, {"score": 0.06389, "label": 0, "date": "2021-10-22", "process": 33}, {"score": 0.08677, "label": 0, "date": "2021-10-22", "process": 34}, {"score": 0.10942, "label": 0, "date": "2021-10-22", "process": 35}, {"score": 0.5603, "label": 0, "date": "2021-10-22", "process": 36}, {"score": 0.07828, "label": 0, "date": "2021-10-22", "process": 37}, {"score": 0.06929, "label": 0, "date": "2021-10-22", "process": 38}, {"score": 0.05884, "label": 0, "date": "2021-10-22", "process": 39}, {"score": 0.07249, "label": 0, "date": "2021-10-22", "process": 40}, {"score": 0.35825, "label": 0, "date": "2021-10-22", "process": 41}, {"score": 0.07567, "label": 0, "date": "2021-10-22", "process": 42}, {"score": 0.06692, "label": 0, "date": "2021-10-22", "process": 43}, {"score": 0.05997, "label": 0, "date": "2021-10-25", "process": 1}, {"score": 0.1868, "label": 0, "date": "2021-10-25", "process": 2}, {"score": 0.17491, "label": 0, "date": "2021-10-25", "process": 3}, {"score": 0.09285, "label": 0, "date": "2021-10-25", "process": 4}, {"score": 0.03676, "label": 0, "date": "2021-10-25", "process": 5}, {"score": 0.23654, "label": 0, "date": "2021-10-25", "process": 6}, {"score": 0.20768, "label": 0, "date": "2021-10-25", "process": 7}, {"score": 0.07626, "label": 0, "date": "2021-10-25", "process": 8}, {"score": 0.062, "label": 0, "date": "2021-10-25", "process": 9}, {"score": 0.27324, "label": 0, "date": "2021-10-25", "process": 10}, {"score": 0.10442, "label": 0, "date": "2021-10-25", "process": 11}, {"score": 0.45985, "label": 0, "date": "2021-10-25", "process": 12}, {"score": 0.0681, "label": 0, "date": "2021-10-25", "process": 13}, {"score": 0.08132, "label": 0, "date": "2021-10-25", "process": 14}, {"score": 0.07619, "label": 0, "date": "2021-10-25", "process": 15}, {"score": 0.06209, "label": 0, "date": "2021-10-25", "process": 16}, {"score": 0.2616, "label": 0, "date": "2021-10-25", "process": 17}, {"score": 0.05669, "label": 0, "date": "2021-10-25", "process": 18}, {"score": 0.08013, "label": 0, "date": "2021-10-25", "process": 19}, {"score": 0.07795, "label": 0, "date": "2021-10-25", "process": 20}, {"score": 0.24038, "label": 0, "date": "2021-10-25", "process": 21}, {"score": 0.06695, "label": 0, "date": "2021-10-25", "process": 22}, {"score": 0.06119, "label": 0, "date": "2021-10-25", "process": 23}, {"score": 0.06745, "label": 0, "date": "2021-10-25", "process": 24}, {"score": 0.09103, "label": 0, "date": "2021-10-25", "process": 25}, {"score": 0.0766, "label": 0, "date": "2021-10-25", "process": 26}, {"score": 0.26251, "label": 0, "date": "2021-10-25", "process": 27}, {"score": 0.07288, "label": 0, "date": "2021-10-25", "process": 28}, {"score": 0.14366, "label": 0, "date": "2021-10-25", "process": 29}, {"score": 0.16948, "label": 0, "date": "2021-10-25", "process": 30}, {"score": 0.0603, "label": 0, "date": "2021-10-25", "process": 31}, {"score": 0.41594, "label": 0, "date": "2021-10-25", "process": 32}, {"score": 0.25435, "label": 0, "date": "2021-10-25", "process": 33}, {"score": 0.08555, "label": 0, "date": "2021-10-25", "process": 34}, {"score": 0.07111, "label": 0, "date": "2021-10-25", "process": 35}, {"score": 0.1854, "label": 0, "date": "2021-10-25", "process": 36}, {"score": 0.10115, "label": 0, "date": "2021-10-25", "process": 37}, {"score": 0.07348, "label": 0, "date": "2021-10-25", "process": 38}, {"score": 0.10605, "label": 0, "date": "2021-10-25", "process": 39}, {"score": 0.14767, "label": 0, "date": "2021-10-25", "process": 40}, {"score": 0.0578, "label": 0, "date": "2021-10-25", "process": 41}, {"score": 0.07664, "label": 0, "date": "2021-10-25", "process": 42}, {"score": 0.15077, "label": 0, "date": "2021-10-25", "process": 43}, {"score": 0.07266, "label": 0, "date": "2021-10-26", "process": 1}, {"score": 0.0733, "label": 0, "date": "2021-10-26", "process": 2}, {"score": 0.08924, "label": 0, "date": "2021-10-26", "process": 3}, {"score": 0.46387, "label": 0, "date": "2021-10-26", "process": 4}, {"score": 0.11122, "label": 0, "date": "2021-10-26", "process": 5}, {"score": 0.06064, "label": 0, "date": "2021-10-26", "process": 6}, {"score": 0.14412, "label": 0, "date": "2021-10-26", "process": 7}, {"score": 0.07751, "label": 0, "date": "2021-10-26", "process": 8}, {"score": 0.14979, "label": 0, "date": "2021-10-26", "process": 9}, {"score": 0.07451, "label": 0, "date": "2021-10-26", "process": 10}, {"score": 0.22797, "label": 0, "date": "2021-10-26", "process": 11}, {"score": 0.06808, "label": 0, "date": "2021-10-26", "process": 12}, {"score": 0.2969, "label": 0, "date": "2021-10-26", "process": 13}, {"score": 0.08345, "label": 0, "date": "2021-10-26", "process": 14}, {"score": 0.14628, "label": 0, "date": "2021-10-26", "process": 15}, {"score": 0.09142, "label": 0, "date": "2021-10-26", "process": 16}, {"score": 0.23312, "label": 0, "date": "2021-10-26", "process": 17}, {"score": 0.23651, "label": 0, "date": "2021-10-26", "process": 18}, {"score": 0.09726, "label": 0, "date": "2021-10-26", "process": 19}, {"score": 0.04639, "label": 0, "date": "2021-10-26", "process": 20}, {"score": 0.13423, "label": 0, "date": "2021-10-26", "process": 21}, {"score": 0.14862, "label": 0, "date": "2021-10-26", "process": 22}, {"score": 0.21947, "label": 0, "date": "2021-10-26", "process": 23}, {"score": 0.06461, "label": 0, "date": "2021-10-26", "process": 24}, {"score": 0.22351, "label": 0, "date": "2021-10-26", "process": 25}, {"score": 0.18157, "label": 0, "date": "2021-10-26", "process": 26}, {"score": 0.22954, "label": 0, "date": "2021-10-26", "process": 27}, {"score": 0.12712, "label": 0, "date": "2021-10-26", "process": 28}, {"score": 0.34439, "label": 0, "date": "2021-10-26", "process": 29}, {"score": 0.32184, "label": 0, "date": "2021-10-26", "process": 30}, {"score": 106.53482, "label": 1, "date": "2021-10-26", "process": 31}, {"score": 112.73286, "label": 1, "date": "2021-10-26", "process": 32}, {"score": 108.82147, "label": 1, "date": "2021-10-26", "process": 33}, {"score": 0.04728, "label": 0, "date": "2021-10-26", "process": 34}, {"score": 0.27993, "label": 0, "date": "2021-10-26", "process": 35}, {"score": 0.08335, "label": 0, "date": "2021-10-26", "process": 36}, {"score": 106.6012, "label": 1, "date": "2021-10-26", "process": 37}, {"score": 108.60242, "label": 1, "date": "2021-10-26", "process": 38}, {"score": 104.04771, "label": 1, "date": "2021-10-26", "process": 39}, {"score": 0.30127, "label": 0, "date": "2021-10-26", "process": 40}, {"score": 0.05112, "label": 0, "date": "2021-10-26", "process": 41}, {"score": 0.09198, "label": 0, "date": "2021-10-26", "process": 42}, {"score": 0.04687, "label": 0, "date": "2021-10-26", "process": 43}, {"score": 0.17826, "label": 0, "date": "2021-10-27", "process": 1}, {"score": 0.0556, "label": 0, "date": "2021-10-27", "process": 2}, {"score": 0.1024, "label": 0, "date": "2021-10-27", "process": 3}, {"score": 0.05885, "label": 0, "date": "2021-10-27", "process": 4}, {"score": 0.07121, "label": 0, "date": "2021-10-27", "process": 5}, {"score": 0.06209, "label": 0, "date": "2021-10-27", "process": 6}, {"score": 0.18538, "label": 0, "date": "2021-10-27", "process": 7}, {"score": 0.12222, "label": 0, "date": "2021-10-27", "process": 8}, {"score": 0.25195, "label": 0, "date": "2021-10-27", "process": 9}, {"score": 0.11918, "label": 0, "date": "2021-10-27", "process": 10}, {"score": 0.11109, "label": 0, "date": "2021-10-27", "process": 11}, {"score": 0.06194, "label": 0, "date": "2021-10-27", "process": 12}, {"score": 0.10858, "label": 0, "date": "2021-10-27", "process": 13}, {"score": 0.04825, "label": 0, "date": "2021-10-27", "process": 14}, {"score": 0.12918, "label": 0, "date": "2021-10-27", "process": 15}, {"score": 0.38187, "label": 0, "date": "2021-10-27", "process": 16}, {"score": 0.06048, "label": 0, "date": "2021-10-27", "process": 17}, {"score": 0.06581, "label": 0, "date": "2021-10-27", "process": 18}, {"score": 0.11907, "label": 0, "date": "2021-10-27", "process": 19}, {"score": 0.1527, "label": 0, "date": "2021-10-27", "process": 20}, {"score": 0.21593, "label": 0, "date": "2021-10-27", "process": 21}, {"score": 0.30208, "label": 0, "date": "2021-10-27", "process": 22}, {"score": 0.09279, "label": 0, "date": "2021-10-27", "process": 23}, {"score": 0.0757, "label": 0, "date": "2021-10-27", "process": 24}, {"score": 0.34994, "label": 0, "date": "2021-10-27", "process": 25}, {"score": 0.21522, "label": 0, "date": "2021-10-27", "process": 26}, {"score": 0.07372, "label": 0, "date": "2021-10-27", "process": 27}, {"score": 0.39943, "label": 0, "date": "2021-10-27", "process": 28}, {"score": 0.16751, "label": 0, "date": "2021-10-27", "process": 29}, {"score": 0.2135, "label": 0, "date": "2021-10-27", "process": 30}, {"score": 0.0912, "label": 0, "date": "2021-10-27", "process": 31}, {"score": 0.28727, "label": 0, "date": "2021-10-27", "process": 32}, {"score": 0.06956, "label": 0, "date": "2021-10-27", "process": 33}, {"score": 0.17252, "label": 0, "date": "2021-10-27", "process": 34}, {"score": 0.15301, "label": 0, "date": "2021-10-27", "process": 35}, {"score": 0.17847, "label": 0, "date": "2021-10-27", "process": 36}, {"score": 0.06517, "label": 0, "date": "2021-10-27", "process": 37}, {"score": 0.05424, "label": 0, "date": "2021-10-27", "process": 38}, {"score": 0.25035, "label": 0, "date": "2021-10-27", "process": 39}, {"score": 0.07093, "label": 0, "date": "2021-10-27", "process": 40}, {"score": 0.3282, "label": 0, "date": "2021-10-27", "process": 41}, {"score": 0.05959, "label": 0, "date": "2021-10-27", "process": 42}, {"score": 0.08452, "label": 0, "date": "2021-10-27", "process": 43}], "threshold_ae": 0.4016769528388977, "train_loss": [0.96135, 0.73842, 0.41248, 0.30186, 0.23122, 0.22976, 0.22686, 0.21894, 0.21571, 0.21371, 0.21192, 0.21049, 0.20874, 0.20691, 0.20483, 0.20245, 0.19989, 0.19706, 0.19407, 0.19088, 0.18777, 0.18452, 0.18135, 0.1779, 0.17471, 0.17123, 0.16804, 0.16457, 0.16106, 0.15775, 0.15467, 0.15145, 0.14841, 0.14575, 0.14318, 0.14058, 0.13797, 0.13531, 0.1329, 0.13069, 0.12856, 0.12647, 0.1245, 0.1227, 0.12131, 0.11975, 0.11839, 0.11718, 0.11599, 0.11512], "val_loss": [0.86518, 0.52713, 0.35545, 0.25001, 0.2544, 0.24916, 0.24234, 0.23797, 0.23429, 0.23223, 0.23069, 0.22923, 0.2279, 0.22554, 0.22319, 0.22051, 0.21821, 0.21528, 0.21225, 0.20913, 0.20629, 0.2032, 0.19982, 0.19645, 0.19356, 0.19053, 0.18742, 0.18374, 0.18173, 0.17842, 0.17549, 0.17328, 0.17089, 0.16813, 0.16649, 0.16412, 0.16187, 0.1602, 0.15739, 0.15578, 0.15445, 0.15184, 0.15099, 0.14957, 0.14799, 0.14781, 0.14623, 0.14478, 0.14434, 0.14377], "best_epoch": 49, "curves": {"normal": [73.01, 76.19, 75.28, 74.34, 74.5, 73.82, 72.04, 74.31, 72.53, 73.74, 72.05, 75.47, 72.01, 69.12, 69.12, 72.06, 71.09, 69.26, 69.2, 68.87, 72.5, 69.86, 72.91, 69.66, 66.08, 68.47, 68.84, 67.19, 68.56, 69.94, 64.08, 67.47, 64.84, 66.19, 65.56, 65.94], "fp": [74.04, 76.31, 75.53, 74.74, 82.57, 74.47, 74.01, 74.12, 72.12, 71.06, 71.09, 74.26, 70.08, 71.47, 80.12, 73.19, 73.56, 73.94, 71.2, 70.87, 70.5, 79.03, 72.91, 70.66, 66.01, 67.12, 66.12, 69.06, 66.09, 69.26, 64.04, 64.31, 66.53, 67.74, 75.88, 67.47], "anomaly": [122.39, 121.68, 124.55, 126.88, 126.92, 132.2, 118.91, 120.06, 115.02, 110.94, 126.52, 125.36, 109.13, 112.71, 119.75, 117.66, 116.52, 118.61, 112.68, 117.3, 119.17, 114.32, 122.98, 117.32, 109.27, 115.09, 112.4, 111.12, 111.92, 116.63, 115.6, 102.77, 115.87, 110.6, 110.25, 107.01]}, "summary": {"rows": 51084, "days": 33, "lots": 1419, "anomaly_lots": 111, "anomaly_share": 0.0782}};
+const DATA = {"compare": [{"model": "rule_temp", "test": {"pr_auc": 1.0, "f1": 1.0, "precision": 1.0, "recall": 1.0}}, {"model": "rule_current", "test": {"pr_auc": 1.0, "f1": 0.975609756097561, "precision": 0.9523809523809523, "recall": 1.0}}, {"model": "iforest", "test": {"pr_auc": 1.0, "f1": 0.975609756097561, "precision": 0.9523809523809523, "recall": 1.0}}, {"model": "ae", "test": {"pr_auc": 1.0, "f1": 0.851063829787234, "precision": 0.7407407407407407, "recall": 1.0}}], "threshold_ae": 0.4016769528388977, "train_loss": [0.96135, 0.73842, 0.41248, 0.30186, 0.23122, 0.22976, 0.22686, 0.21894, 0.21571, 0.21371, 0.21192, 0.21049, 0.20874, 0.20691, 0.20483, 0.20245, 0.19989, 0.19706, 0.19407, 0.19088, 0.18777, 0.18452, 0.18135, 0.1779, 0.17471, 0.17123, 0.16804, 0.16457, 0.16106, 0.15775, 0.15467, 0.15145, 0.14841, 0.14575, 0.14318, 0.14058, 0.13797, 0.13531, 0.1329, 0.13069, 0.12856, 0.12647, 0.1245, 0.1227, 0.12131, 0.11975, 0.11839, 0.11718, 0.11599, 0.11512], "val_loss": [0.86518, 0.52713, 0.35545, 0.25001, 0.2544, 0.24916, 0.24234, 0.23797, 0.23429, 0.23223, 0.23069, 0.22923, 0.2279, 0.22554, 0.22319, 0.22051, 0.21821, 0.21528, 0.21225, 0.20913, 0.20629, 0.2032, 0.19982, 0.19645, 0.19356, 0.19053, 0.18742, 0.18374, 0.18173, 0.17842, 0.17549, 0.17328, 0.17089, 0.16813, 0.16649, 0.16412, 0.16187, 0.1602, 0.15739, 0.15578, 0.15445, 0.15184, 0.15099, 0.14957, 0.14799, 0.14781, 0.14623, 0.14478, 0.14434, 0.14377], "test_scores": [{"score": 0.0658, "label": 0, "date": "2021-10-18", "process": 1}, {"score": 0.08835, "label": 0, "date": "2021-10-18", "process": 2}, {"score": 0.30849, "label": 0, "date": "2021-10-18", "process": 3}, {"score": 0.3101, "label": 0, "date": "2021-10-18", "process": 4}, {"score": 0.16763, "label": 0, "date": "2021-10-18", "process": 5}, {"score": 0.08597, "label": 0, "date": "2021-10-18", "process": 6}, {"score": 0.09931, "label": 0, "date": "2021-10-18", "process": 7}, {"score": 0.08137, "label": 0, "date": "2021-10-18", "process": 8}, {"score": 0.0509, "label": 0, "date": "2021-10-18", "process": 9}, {"score": 0.17878, "label": 0, "date": "2021-10-18", "process": 10}, {"score": 102.86697, "label": 1, "date": "2021-10-18", "process": 11}, {"score": 104.50912, "label": 1, "date": "2021-10-18", "process": 12}, {"score": 102.76584, "label": 1, "date": "2021-10-18", "process": 13}, {"score": 0.07624, "label": 0, "date": "2021-10-18", "process": 14}, {"score": 108.73502, "label": 1, "date": "2021-10-18", "process": 15}, {"score": 107.57423, "label": 1, "date": "2021-10-18", "process": 16}, {"score": 110.38317, "label": 1, "date": "2021-10-18", "process": 17}, {"score": 0.14948, "label": 0, "date": "2021-10-18", "process": 18}, {"score": 0.07356, "label": 0, "date": "2021-10-18", "process": 19}, {"score": 0.41879, "label": 0, "date": "2021-10-18", "process": 20}, {"score": 0.51058, "label": 0, "date": "2021-10-18", "process": 21}, {"score": 0.05673, "label": 0, "date": "2021-10-18", "process": 22}, {"score": 0.28728, "label": 0, "date": "2021-10-18", "process": 23}, {"score": 0.09054, "label": 0, "date": "2021-10-18", "process": 24}, {"score": 0.06722, "label": 0, "date": "2021-10-18", "process": 25}, {"score": 0.07988, "label": 0, "date": "2021-10-18", "process": 26}, {"score": 0.17294, "label": 0, "date": "2021-10-18", "process": 27}, {"score": 0.07458, "label": 0, "date": "2021-10-18", "process": 28}, {"score": 0.17126, "label": 0, "date": "2021-10-18", "process": 29}, {"score": 0.05964, "label": 0, "date": "2021-10-18", "process": 30}, {"score": 0.10463, "label": 0, "date": "2021-10-18", "process": 31}, {"score": 0.18612, "label": 0, "date": "2021-10-18", "process": 32}, {"score": 0.07174, "label": 0, "date": "2021-10-18", "process": 33}, {"score": 0.04366, "label": 0, "date": "2021-10-18", "process": 34}, {"score": 0.37654, "label": 0, "date": "2021-10-18", "process": 35}, {"score": 0.05694, "label": 0, "date": "2021-10-18", "process": 36}, {"score": 0.14263, "label": 0, "date": "2021-10-18", "process": 37}, {"score": 0.085, "label": 0, "date": "2021-10-18", "process": 38}, {"score": 0.05046, "label": 0, "date": "2021-10-18", "process": 39}, {"score": 0.10706, "label": 0, "date": "2021-10-18", "process": 40}, {"score": 0.06234, "label": 0, "date": "2021-10-18", "process": 41}, {"score": 0.41438, "label": 0, "date": "2021-10-18", "process": 42}, {"score": 0.0585, "label": 0, "date": "2021-10-18", "process": 43}, {"score": 0.05837, "label": 0, "date": "2021-10-19", "process": 1}, {"score": 0.35915, "label": 0, "date": "2021-10-19", "process": 2}, {"score": 0.05313, "label": 0, "date": "2021-10-19", "process": 3}, {"score": 0.29046, "label": 0, "date": "2021-10-19", "process": 4}, {"score": 0.06961, "label": 0, "date": "2021-10-19", "process": 5}, {"score": 0.12973, "label": 0, "date": "2021-10-19", "process": 6}, {"score": 0.06915, "label": 0, "date": "2021-10-19", "process": 7}, {"score": 0.25901, "label": 0, "date": "2021-10-19", "process": 8}, {"score": 0.06431, "label": 0, "date": "2021-10-19", "process": 9}, {"score": 0.22951, "label": 0, "date": "2021-10-19", "process": 10}, {"score": 0.07092, "label": 0, "date": "2021-10-19", "process": 11}, {"score": 0.11331, "label": 0, "date": "2021-10-19", "process": 12}, {"score": 0.06173, "label": 0, "date": "2021-10-19", "process": 13}, {"score": 0.20223, "label": 0, "date": "2021-10-19", "process": 14}, {"score": 0.04969, "label": 0, "date": "2021-10-19", "process": 15}, {"score": 0.06678, "label": 0, "date": "2021-10-19", "process": 16}, {"score": 0.07017, "label": 0, "date": "2021-10-19", "process": 17}, {"score": 0.17328, "label": 0, "date": "2021-10-19", "process": 18}, {"score": 0.20424, "label": 0, "date": "2021-10-19", "process": 19}, {"score": 0.15795, "label": 0, "date": "2021-10-19", "process": 20}, {"score": 0.26003, "label": 0, "date": "2021-10-19", "process": 21}, {"score": 0.07538, "label": 0, "date": "2021-10-19", "process": 22}, {"score": 0.07476, "label": 0, "date": "2021-10-19", "process": 23}, {"score": 111.55417, "label": 1, "date": "2021-10-19", "process": 24}, {"score": 108.5247, "label": 1, "date": "2021-10-19", "process": 25}, {"score": 106.79726, "label": 1, "date": "2021-10-19", "process": 26}, {"score": 0.13958, "label": 0, "date": "2021-10-19", "process": 27}, {"score": 0.0856, "label": 0, "date": "2021-10-19", "process": 28}, {"score": 0.06165, "label": 0, "date": "2021-10-19", "process": 29}, {"score": 0.06489, "label": 0, "date": "2021-10-19", "process": 30}, {"score": 0.29188, "label": 0, "date": "2021-10-19", "process": 31}, {"score": 0.07066, "label": 0, "date": "2021-10-19", "process": 32}, {"score": 0.08644, "label": 0, "date": "2021-10-19", "process": 33}, {"score": 0.30677, "label": 0, "date": "2021-10-19", "process": 34}, {"score": 0.10333, "label": 0, "date": "2021-10-19", "process": 35}, {"score": 0.16478, "label": 0, "date": "2021-10-19", "process": 36}, {"score": 0.23445, "label": 0, "date": "2021-10-19", "process": 37}, {"score": 0.14534, "label": 0, "date": "2021-10-19", "process": 38}, {"score": 0.08739, "label": 0, "date": "2021-10-19", "process": 39}, {"score": 0.24717, "label": 0, "date": "2021-10-19", "process": 40}, {"score": 113.13087, "label": 1, "date": "2021-10-19", "process": 41}, {"score": 103.8414, "label": 1, "date": "2021-10-19", "process": 42}, {"score": 99.39169, "label": 1, "date": "2021-10-19", "process": 43}, {"score": 0.06893, "label": 0, "date": "2021-10-20", "process": 1}, {"score": 0.08912, "label": 0, "date": "2021-10-20", "process": 2}, {"score": 0.11725, "label": 0, "date": "2021-10-20", "process": 3}, {"score": 0.20312, "label": 0, "date": "2021-10-20", "process": 4}, {"score": 0.16578, "label": 0, "date": "2021-10-20", "process": 5}, {"score": 0.07683, "label": 0, "date": "2021-10-20", "process": 6}, {"score": 0.27167, "label": 0, "date": "2021-10-20", "process": 7}, {"score": 0.2607, "label": 0, "date": "2021-10-20", "process": 8}, {"score": 0.29268, "label": 0, "date": "2021-10-20", "process": 9}, {"score": 0.07953, "label": 0, "date": "2021-10-20", "process": 10}, {"score": 0.08535, "label": 0, "date": "2021-10-20", "process": 11}, {"score": 0.13325, "label": 0, "date": "2021-10-20", "process": 12}, {"score": 0.08646, "label": 0, "date": "2021-10-20", "process": 13}, {"score": 0.11857, "label": 0, "date": "2021-10-20", "process": 14}, {"score": 0.30752, "label": 0, "date": "2021-10-20", "process": 15}, {"score": 103.94551, "label": 1, "date": "2021-10-20", "process": 16}, {"score": 110.32584, "label": 1, "date": "2021-10-20", "process": 17}, {"score": 0.09669, "label": 0, "date": "2021-10-20", "process": 18}, {"score": 0.28446, "label": 0, "date": "2021-10-20", "process": 19}, {"score": 0.08075, "label": 0, "date": "2021-10-20", "process": 20}, {"score": 0.04594, "label": 0, "date": "2021-10-20", "process": 21}, {"score": 0.05619, "label": 0, "date": "2021-10-20", "process": 22}, {"score": 0.04757, "label": 0, "date": "2021-10-20", "process": 23}, {"score": 0.0762, "label": 0, "date": "2021-10-20", "process": 24}, {"score": 0.11699, "label": 0, "date": "2021-10-20", "process": 25}, {"score": 0.07773, "label": 0, "date": "2021-10-20", "process": 26}, {"score": 0.18371, "label": 0, "date": "2021-10-20", "process": 27}, {"score": 0.23439, "label": 0, "date": "2021-10-20", "process": 28}, {"score": 0.26284, "label": 0, "date": "2021-10-20", "process": 29}, {"score": 0.13962, "label": 0, "date": "2021-10-20", "process": 30}, {"score": 0.2292, "label": 0, "date": "2021-10-20", "process": 31}, {"score": 0.22737, "label": 0, "date": "2021-10-20", "process": 32}, {"score": 0.07185, "label": 0, "date": "2021-10-20", "process": 33}, {"score": 0.22311, "label": 0, "date": "2021-10-20", "process": 34}, {"score": 0.1199, "label": 0, "date": "2021-10-20", "process": 35}, {"score": 0.06402, "label": 0, "date": "2021-10-20", "process": 36}, {"score": 0.23759, "label": 0, "date": "2021-10-20", "process": 37}, {"score": 0.08816, "label": 0, "date": "2021-10-20", "process": 38}, {"score": 0.24846, "label": 0, "date": "2021-10-20", "process": 39}, {"score": 0.06761, "label": 0, "date": "2021-10-20", "process": 40}, {"score": 0.05655, "label": 0, "date": "2021-10-20", "process": 41}, {"score": 0.26561, "label": 0, "date": "2021-10-20", "process": 42}, {"score": 0.08243, "label": 0, "date": "2021-10-20", "process": 43}, {"score": 0.06194, "label": 0, "date": "2021-10-21", "process": 1}, {"score": 0.15842, "label": 0, "date": "2021-10-21", "process": 2}, {"score": 0.12363, "label": 0, "date": "2021-10-21", "process": 3}, {"score": 0.09143, "label": 0, "date": "2021-10-21", "process": 4}, {"score": 0.10013, "label": 0, "date": "2021-10-21", "process": 5}, {"score": 0.04718, "label": 0, "date": "2021-10-21", "process": 6}, {"score": 0.14249, "label": 0, "date": "2021-10-21", "process": 7}, {"score": 0.05955, "label": 0, "date": "2021-10-21", "process": 8}, {"score": 0.06228, "label": 0, "date": "2021-10-21", "process": 9}, {"score": 0.06771, "label": 0, "date": "2021-10-21", "process": 10}, {"score": 0.19109, "label": 0, "date": "2021-10-21", "process": 11}, {"score": 0.09797, "label": 0, "date": "2021-10-21", "process": 12}, {"score": 0.13167, "label": 0, "date": "2021-10-21", "process": 13}, {"score": 0.15568, "label": 0, "date": "2021-10-21", "process": 14}, {"score": 0.09392, "label": 0, "date": "2021-10-21", "process": 15}, {"score": 0.21346, "label": 0, "date": "2021-10-21", "process": 16}, {"score": 0.18727, "label": 0, "date": "2021-10-21", "process": 17}, {"score": 0.14596, "label": 0, "date": "2021-10-21", "process": 18}, {"score": 0.09114, "label": 0, "date": "2021-10-21", "process": 19}, {"score": 0.07291, "label": 0, "date": "2021-10-21", "process": 20}, {"score": 0.16811, "label": 0, "date": "2021-10-21", "process": 21}, {"score": 0.05674, "label": 0, "date": "2021-10-21", "process": 22}, {"score": 0.36012, "label": 0, "date": "2021-10-21", "process": 23}, {"score": 0.08561, "label": 0, "date": "2021-10-21", "process": 24}, {"score": 0.07347, "label": 0, "date": "2021-10-21", "process": 25}, {"score": 0.10057, "label": 0, "date": "2021-10-21", "process": 26}, {"score": 0.07514, "label": 0, "date": "2021-10-21", "process": 27}, {"score": 0.19053, "label": 0, "date": "2021-10-21", "process": 28}, {"score": 0.08961, "label": 0, "date": "2021-10-21", "process": 29}, {"score": 0.06955, "label": 0, "date": "2021-10-21", "process": 30}, {"score": 0.05306, "label": 0, "date": "2021-10-21", "process": 31}, {"score": 0.06725, "label": 0, "date": "2021-10-21", "process": 32}, {"score": 0.07435, "label": 0, "date": "2021-10-21", "process": 33}, {"score": 0.04333, "label": 0, "date": "2021-10-21", "process": 34}, {"score": 0.10638, "label": 0, "date": "2021-10-21", "process": 35}, {"score": 0.13102, "label": 0, "date": "2021-10-21", "process": 36}, {"score": 0.10495, "label": 0, "date": "2021-10-21", "process": 37}, {"score": 0.09109, "label": 0, "date": "2021-10-21", "process": 38}, {"score": 0.25728, "label": 0, "date": "2021-10-21", "process": 39}, {"score": 0.07217, "label": 0, "date": "2021-10-21", "process": 40}, {"score": 0.12643, "label": 0, "date": "2021-10-21", "process": 41}, {"score": 0.09973, "label": 0, "date": "2021-10-21", "process": 42}, {"score": 0.15116, "label": 0, "date": "2021-10-21", "process": 43}, {"score": 0.08717, "label": 0, "date": "2021-10-22", "process": 1}, {"score": 0.07437, "label": 0, "date": "2021-10-22", "process": 2}, {"score": 0.06346, "label": 0, "date": "2021-10-22", "process": 3}, {"score": 0.12494, "label": 0, "date": "2021-10-22", "process": 4}, {"score": 0.11555, "label": 0, "date": "2021-10-22", "process": 5}, {"score": 0.18424, "label": 0, "date": "2021-10-22", "process": 6}, {"score": 0.09833, "label": 0, "date": "2021-10-22", "process": 7}, {"score": 0.07316, "label": 0, "date": "2021-10-22", "process": 8}, {"score": 0.06426, "label": 0, "date": "2021-10-22", "process": 9}, {"score": 0.07605, "label": 0, "date": "2021-10-22", "process": 10}, {"score": 0.17747, "label": 0, "date": "2021-10-22", "process": 11}, {"score": 0.07158, "label": 0, "date": "2021-10-22", "process": 12}, {"score": 0.23473, "label": 0, "date": "2021-10-22", "process": 13}, {"score": 0.0694, "label": 0, "date": "2021-10-22", "process": 14}, {"score": 0.22875, "label": 0, "date": "2021-10-22", "process": 15}, {"score": 0.079, "label": 0, "date": "2021-10-22", "process": 16}, {"score": 0.06101, "label": 0, "date": "2021-10-22", "process": 17}, {"score": 0.39494, "label": 0, "date": "2021-10-22", "process": 18}, {"score": 0.05651, "label": 0, "date": "2021-10-22", "process": 19}, {"score": 0.07046, "label": 0, "date": "2021-10-22", "process": 20}, {"score": 0.09103, "label": 0, "date": "2021-10-22", "process": 21}, {"score": 0.16258, "label": 0, "date": "2021-10-22", "process": 22}, {"score": 0.03769, "label": 0, "date": "2021-10-22", "process": 23}, {"score": 0.27743, "label": 0, "date": "2021-10-22", "process": 24}, {"score": 0.11992, "label": 0, "date": "2021-10-22", "process": 25}, {"score": 0.2312, "label": 0, "date": "2021-10-22", "process": 26}, {"score": 0.14057, "label": 0, "date": "2021-10-22", "process": 27}, {"score": 0.11324, "label": 0, "date": "2021-10-22", "process": 28}, {"score": 0.20184, "label": 0, "date": "2021-10-22", "process": 29}, {"score": 0.07292, "label": 0, "date": "2021-10-22", "process": 30}, {"score": 0.07365, "label": 0, "date": "2021-10-22", "process": 31}, {"score": 0.06907, "label": 0, "date": "2021-10-22", "process": 32}, {"score": 0.06389, "label": 0, "date": "2021-10-22", "process": 33}, {"score": 0.08677, "label": 0, "date": "2021-10-22", "process": 34}, {"score": 0.10942, "label": 0, "date": "2021-10-22", "process": 35}, {"score": 0.5603, "label": 0, "date": "2021-10-22", "process": 36}, {"score": 0.07828, "label": 0, "date": "2021-10-22", "process": 37}, {"score": 0.06929, "label": 0, "date": "2021-10-22", "process": 38}, {"score": 0.05884, "label": 0, "date": "2021-10-22", "process": 39}, {"score": 0.07249, "label": 0, "date": "2021-10-22", "process": 40}, {"score": 0.35825, "label": 0, "date": "2021-10-22", "process": 41}, {"score": 0.07567, "label": 0, "date": "2021-10-22", "process": 42}, {"score": 0.06692, "label": 0, "date": "2021-10-22", "process": 43}, {"score": 0.05997, "label": 0, "date": "2021-10-25", "process": 1}, {"score": 0.1868, "label": 0, "date": "2021-10-25", "process": 2}, {"score": 0.17491, "label": 0, "date": "2021-10-25", "process": 3}, {"score": 0.09285, "label": 0, "date": "2021-10-25", "process": 4}, {"score": 0.03676, "label": 0, "date": "2021-10-25", "process": 5}, {"score": 0.23654, "label": 0, "date": "2021-10-25", "process": 6}, {"score": 0.20768, "label": 0, "date": "2021-10-25", "process": 7}, {"score": 0.07626, "label": 0, "date": "2021-10-25", "process": 8}, {"score": 0.062, "label": 0, "date": "2021-10-25", "process": 9}, {"score": 0.27324, "label": 0, "date": "2021-10-25", "process": 10}, {"score": 0.10442, "label": 0, "date": "2021-10-25", "process": 11}, {"score": 0.45985, "label": 0, "date": "2021-10-25", "process": 12}, {"score": 0.0681, "label": 0, "date": "2021-10-25", "process": 13}, {"score": 0.08132, "label": 0, "date": "2021-10-25", "process": 14}, {"score": 0.07619, "label": 0, "date": "2021-10-25", "process": 15}, {"score": 0.06209, "label": 0, "date": "2021-10-25", "process": 16}, {"score": 0.2616, "label": 0, "date": "2021-10-25", "process": 17}, {"score": 0.05669, "label": 0, "date": "2021-10-25", "process": 18}, {"score": 0.08013, "label": 0, "date": "2021-10-25", "process": 19}, {"score": 0.07795, "label": 0, "date": "2021-10-25", "process": 20}, {"score": 0.24038, "label": 0, "date": "2021-10-25", "process": 21}, {"score": 0.06695, "label": 0, "date": "2021-10-25", "process": 22}, {"score": 0.06119, "label": 0, "date": "2021-10-25", "process": 23}, {"score": 0.06745, "label": 0, "date": "2021-10-25", "process": 24}, {"score": 0.09103, "label": 0, "date": "2021-10-25", "process": 25}, {"score": 0.0766, "label": 0, "date": "2021-10-25", "process": 26}, {"score": 0.26251, "label": 0, "date": "2021-10-25", "process": 27}, {"score": 0.07288, "label": 0, "date": "2021-10-25", "process": 28}, {"score": 0.14366, "label": 0, "date": "2021-10-25", "process": 29}, {"score": 0.16948, "label": 0, "date": "2021-10-25", "process": 30}, {"score": 0.0603, "label": 0, "date": "2021-10-25", "process": 31}, {"score": 0.41594, "label": 0, "date": "2021-10-25", "process": 32}, {"score": 0.25435, "label": 0, "date": "2021-10-25", "process": 33}, {"score": 0.08555, "label": 0, "date": "2021-10-25", "process": 34}, {"score": 0.07111, "label": 0, "date": "2021-10-25", "process": 35}, {"score": 0.1854, "label": 0, "date": "2021-10-25", "process": 36}, {"score": 0.10115, "label": 0, "date": "2021-10-25", "process": 37}, {"score": 0.07348, "label": 0, "date": "2021-10-25", "process": 38}, {"score": 0.10605, "label": 0, "date": "2021-10-25", "process": 39}, {"score": 0.14767, "label": 0, "date": "2021-10-25", "process": 40}, {"score": 0.0578, "label": 0, "date": "2021-10-25", "process": 41}, {"score": 0.07664, "label": 0, "date": "2021-10-25", "process": 42}, {"score": 0.15077, "label": 0, "date": "2021-10-25", "process": 43}, {"score": 0.07266, "label": 0, "date": "2021-10-26", "process": 1}, {"score": 0.0733, "label": 0, "date": "2021-10-26", "process": 2}, {"score": 0.08924, "label": 0, "date": "2021-10-26", "process": 3}, {"score": 0.46387, "label": 0, "date": "2021-10-26", "process": 4}, {"score": 0.11122, "label": 0, "date": "2021-10-26", "process": 5}, {"score": 0.06064, "label": 0, "date": "2021-10-26", "process": 6}, {"score": 0.14412, "label": 0, "date": "2021-10-26", "process": 7}, {"score": 0.07751, "label": 0, "date": "2021-10-26", "process": 8}, {"score": 0.14979, "label": 0, "date": "2021-10-26", "process": 9}, {"score": 0.07451, "label": 0, "date": "2021-10-26", "process": 10}, {"score": 0.22797, "label": 0, "date": "2021-10-26", "process": 11}, {"score": 0.06808, "label": 0, "date": "2021-10-26", "process": 12}, {"score": 0.2969, "label": 0, "date": "2021-10-26", "process": 13}, {"score": 0.08345, "label": 0, "date": "2021-10-26", "process": 14}, {"score": 0.14628, "label": 0, "date": "2021-10-26", "process": 15}, {"score": 0.09142, "label": 0, "date": "2021-10-26", "process": 16}, {"score": 0.23312, "label": 0, "date": "2021-10-26", "process": 17}, {"score": 0.23651, "label": 0, "date": "2021-10-26", "process": 18}, {"score": 0.09726, "label": 0, "date": "2021-10-26", "process": 19}, {"score": 0.04639, "label": 0, "date": "2021-10-26", "process": 20}, {"score": 0.13423, "label": 0, "date": "2021-10-26", "process": 21}, {"score": 0.14862, "label": 0, "date": "2021-10-26", "process": 22}, {"score": 0.21947, "label": 0, "date": "2021-10-26", "process": 23}, {"score": 0.06461, "label": 0, "date": "2021-10-26", "process": 24}, {"score": 0.22351, "label": 0, "date": "2021-10-26", "process": 25}, {"score": 0.18157, "label": 0, "date": "2021-10-26", "process": 26}, {"score": 0.22954, "label": 0, "date": "2021-10-26", "process": 27}, {"score": 0.12712, "label": 0, "date": "2021-10-26", "process": 28}, {"score": 0.34439, "label": 0, "date": "2021-10-26", "process": 29}, {"score": 0.32184, "label": 0, "date": "2021-10-26", "process": 30}, {"score": 106.53482, "label": 1, "date": "2021-10-26", "process": 31}, {"score": 112.73286, "label": 1, "date": "2021-10-26", "process": 32}, {"score": 108.82147, "label": 1, "date": "2021-10-26", "process": 33}, {"score": 0.04728, "label": 0, "date": "2021-10-26", "process": 34}, {"score": 0.27993, "label": 0, "date": "2021-10-26", "process": 35}, {"score": 0.08335, "label": 0, "date": "2021-10-26", "process": 36}, {"score": 106.6012, "label": 1, "date": "2021-10-26", "process": 37}, {"score": 108.60242, "label": 1, "date": "2021-10-26", "process": 38}, {"score": 104.04771, "label": 1, "date": "2021-10-26", "process": 39}, {"score": 0.30127, "label": 0, "date": "2021-10-26", "process": 40}, {"score": 0.05112, "label": 0, "date": "2021-10-26", "process": 41}, {"score": 0.09198, "label": 0, "date": "2021-10-26", "process": 42}, {"score": 0.04687, "label": 0, "date": "2021-10-26", "process": 43}, {"score": 0.17826, "label": 0, "date": "2021-10-27", "process": 1}, {"score": 0.0556, "label": 0, "date": "2021-10-27", "process": 2}, {"score": 0.1024, "label": 0, "date": "2021-10-27", "process": 3}, {"score": 0.05885, "label": 0, "date": "2021-10-27", "process": 4}, {"score": 0.07121, "label": 0, "date": "2021-10-27", "process": 5}, {"score": 0.06209, "label": 0, "date": "2021-10-27", "process": 6}, {"score": 0.18538, "label": 0, "date": "2021-10-27", "process": 7}, {"score": 0.12222, "label": 0, "date": "2021-10-27", "process": 8}, {"score": 0.25195, "label": 0, "date": "2021-10-27", "process": 9}, {"score": 0.11918, "label": 0, "date": "2021-10-27", "process": 10}, {"score": 0.11109, "label": 0, "date": "2021-10-27", "process": 11}, {"score": 0.06194, "label": 0, "date": "2021-10-27", "process": 12}, {"score": 0.10858, "label": 0, "date": "2021-10-27", "process": 13}, {"score": 0.04825, "label": 0, "date": "2021-10-27", "process": 14}, {"score": 0.12918, "label": 0, "date": "2021-10-27", "process": 15}, {"score": 0.38187, "label": 0, "date": "2021-10-27", "process": 16}, {"score": 0.06048, "label": 0, "date": "2021-10-27", "process": 17}, {"score": 0.06581, "label": 0, "date": "2021-10-27", "process": 18}, {"score": 0.11907, "label": 0, "date": "2021-10-27", "process": 19}, {"score": 0.1527, "label": 0, "date": "2021-10-27", "process": 20}, {"score": 0.21593, "label": 0, "date": "2021-10-27", "process": 21}, {"score": 0.30208, "label": 0, "date": "2021-10-27", "process": 22}, {"score": 0.09279, "label": 0, "date": "2021-10-27", "process": 23}, {"score": 0.0757, "label": 0, "date": "2021-10-27", "process": 24}, {"score": 0.34994, "label": 0, "date": "2021-10-27", "process": 25}, {"score": 0.21522, "label": 0, "date": "2021-10-27", "process": 26}, {"score": 0.07372, "label": 0, "date": "2021-10-27", "process": 27}, {"score": 0.39943, "label": 0, "date": "2021-10-27", "process": 28}, {"score": 0.16751, "label": 0, "date": "2021-10-27", "process": 29}, {"score": 0.2135, "label": 0, "date": "2021-10-27", "process": 30}, {"score": 0.0912, "label": 0, "date": "2021-10-27", "process": 31}, {"score": 0.28727, "label": 0, "date": "2021-10-27", "process": 32}, {"score": 0.06956, "label": 0, "date": "2021-10-27", "process": 33}, {"score": 0.17252, "label": 0, "date": "2021-10-27", "process": 34}, {"score": 0.15301, "label": 0, "date": "2021-10-27", "process": 35}, {"score": 0.17847, "label": 0, "date": "2021-10-27", "process": 36}, {"score": 0.06517, "label": 0, "date": "2021-10-27", "process": 37}, {"score": 0.05424, "label": 0, "date": "2021-10-27", "process": 38}, {"score": 0.25035, "label": 0, "date": "2021-10-27", "process": 39}, {"score": 0.07093, "label": 0, "date": "2021-10-27", "process": 40}, {"score": 0.3282, "label": 0, "date": "2021-10-27", "process": 41}, {"score": 0.05959, "label": 0, "date": "2021-10-27", "process": 42}, {"score": 0.08452, "label": 0, "date": "2021-10-27", "process": 43}]};
 
 const SVGNS = "http://www.w3.org/2000/svg";
 function el(tag, attrs, parent){
@@ -414,16 +332,18 @@ function hideTip(){ tooltip.style.opacity = 0; }
 function scaleLinear(d0,d1,r0,r1){ return v => r0 + (v-d0)/(d1-d0)*(r1-r0); }
 function scaleLog(d0,d1,r0,r1){ const l0=Math.log10(d0), l1=Math.log10(d1); return v => r0 + (Math.log10(v)-l0)/(l1-l0)*(r1-r0); }
 
-/* ---------------- 모델 비교 막대 + 표 ---------------- */
+const NAMES = {rule_temp:'규칙(온도)', rule_current:'규칙(전류)', iforest:'IsolationForest', ae:'오토인코더'};
+const COLORS = {rule_temp:'var(--good)', rule_current:'#6aa84f', iforest:'var(--blue)', ae:'var(--orange)'};
+const PRED = {rule_temp:'20(20+0)', rule_current:'21(20+1)', iforest:'21(20+1)', ae:'27(20+7)'};
+const ORDER = ['rule_temp','rule_current','iforest','ae'];
+
+/* ---------------- 03절 — 네 방법 비교 ---------------- */
 function renderCompare(){
   const svg = document.getElementById('chart-compare');
-  const metrics = [['pr_auc','PR-AUC'],['f1','F1'],['precision','정밀도'],['recall','재현율']];
-  const order = ['rule_temp','rule_current','iforest','ae'];
-  const colors = {rule_temp:'var(--good)', rule_current:'#6aa84f', iforest:'var(--blue)', ae:'var(--orange)'};
-  const names = {rule_temp:'규칙(온도)', rule_current:'규칙(전류)', iforest:'IsolationForest', ae:'오토인코더'};
+  const metrics = [['f1','F1'],['precision','정밀도'],['recall','재현율']];
   const byModel = {}; DATA.compare.forEach(d => byModel[d.model] = d.test);
 
-  const W=640,H=260, padL=34, padB=30, padT=10, padR=10;
+  const W=640,H=240, padL=34, padB=30, padT=10, padR=10;
   const plotW = W-padL-padR;
   const x = scaleLinear(0, metrics.length, padL, padL+plotW);
   const y = scaleLinear(0, 1, H-padB, padT);
@@ -432,16 +352,15 @@ function renderCompare(){
     el('line',{class:'grid-line', x1:padL, x2:W-padR, y1:y(v), y2:y(v)}, svg);
     el('text',{class:'tick', x:padL-8, y:y(v)+4, 'text-anchor':'end'}, svg).textContent = v.toFixed(2);
   });
-  const groupW = plotW/metrics.length, barW = 11, barGap=3;
+  const groupW = plotW/metrics.length, barW = 13, barGap=4;
   metrics.forEach(([key,label],i)=>{
     const cx0 = x(i) + groupW/2;
-    const totalW = order.length*barW + (order.length-1)*barGap;
-    order.forEach((m,j)=>{
+    const totalW = ORDER.length*barW + (ORDER.length-1)*barGap;
+    ORDER.forEach((m,j)=>{
       const bx = cx0 - totalW/2 + j*(barW+barGap);
       const val = byModel[m][key];
-      const bh = (H-padB) - y(val);
-      const r = el('rect',{x:bx, y:y(val), width:barW, height:bh, fill:colors[m], rx:2}, svg);
-      r.addEventListener('mouseenter', e=>showTip(e, `<b>${names[m]}</b> · ${label}<br><b>${val.toFixed(3)}</b>`));
+      const r = el('rect',{x:bx, y:y(val), width:barW, height:(H-padB)-y(val), fill:COLORS[m], rx:2}, svg);
+      r.addEventListener('mouseenter', e=>showTip(e, `<b>${NAMES[m]}</b> · ${label}<br><b>${val.toFixed(3)}</b>`));
       r.addEventListener('mousemove', moveTip);
       r.addEventListener('mouseleave', hideTip);
     });
@@ -449,16 +368,15 @@ function renderCompare(){
   });
 
   const tbody = document.getElementById('compare-table');
-  order.forEach(m=>{
+  ORDER.forEach(m=>{
     const d = byModel[m];
     const tr = document.createElement('tr');
-    const pred = Math.round(d.recall*20) + Math.round((1-d.precision)/Math.max(d.precision,1e-9)*d.recall*20);
-    tr.innerHTML = `<td>${names[m]}</td><td>${d.f1===1 ? '20(20+0)' : (m==='ae'?'27(20+7)':'21(20+1)')}</td><td>${d.f1.toFixed(3)}</td><td>${d.precision.toFixed(3)}</td><td>${d.recall.toFixed(1)}</td>`;
+    tr.innerHTML = `<td>${NAMES[m]}</td><td>${PRED[m]}</td><td>${d.f1.toFixed(3)}</td><td>${d.precision.toFixed(3)}</td><td>${d.recall.toFixed(1)}</td>`;
     tbody.appendChild(tr);
   });
 }
 
-/* ---------------- 시험 구간 점수 분포 (strip) ---------------- */
+/* ---------------- 04절 — 시험 구간 점수 분포 ---------------- */
 function renderScores(){
   const svg = document.getElementById('chart-scores');
   const data = DATA.test_scores;
@@ -489,60 +407,24 @@ function renderScores(){
   });
 }
 
-/* ---------------- 온도 곡선 비교 ---------------- */
-function renderCurves(){
-  const svg = document.getElementById('chart-curves');
-  const W=900,H=300, padL=42, padR=16, padT=16, padB=36;
-  const n = DATA.curves.normal.length;
-  const allVals = [...DATA.curves.normal, ...DATA.curves.fp, ...DATA.curves.anomaly];
-  const x = scaleLinear(0, n-1, padL, W-padR);
-  const y = scaleLinear(Math.min(...allVals)-3, Math.max(...allVals)+3, H-padB, padT);
-  el('line',{class:'axis-line', x1:padL, y1:H-padB, x2:W-padR, y2:H-padB}, svg);
-  [70,90,110,130].forEach(v=>{
-    el('line',{class:'grid-line', x1:padL, x2:W-padR, y1:y(v), y2:y(v)}, svg);
-    el('text',{class:'tick', x:padL-8, y:y(v)+4, 'text-anchor':'end'}, svg).textContent = v;
-  });
-  [0,10,20,30,35].forEach(i=>{
-    el('text',{class:'tick', x:x(i), y:H-padB+18, 'text-anchor':'middle'}, svg).textContent = (i*5)+'초';
-  });
-  function line(arr,color,labelName){
-    const pts = arr.map((v,i)=>`${x(i)},${y(v)}`).join(' ');
-    el('polyline',{points:pts, fill:'none', stroke:color, 'stroke-width':2.2, 'stroke-linejoin':'round'}, svg);
-    arr.forEach((v,i)=>{
-      const hit = el('circle',{cx:x(i), cy:y(v), r:7, fill:'transparent'}, svg);
-      hit.style.cursor='pointer';
-      hit.addEventListener('mouseenter', e=>showTip(e, `<b>${labelName}</b><br>${i*5}초 · ${v.toFixed(1)}℃`));
-      hit.addEventListener('mousemove', moveTip);
-      hit.addEventListener('mouseleave', hideTip);
-    });
-  }
-  line(DATA.curves.normal, 'var(--good)', '정상 (로트35)');
-  line(DATA.curves.fp, 'var(--warning)', '오탐 (로트36)');
-  line(DATA.curves.anomaly, 'var(--critical)', '진짜 이상 (로트24)');
-}
-
-/* ---------------- 학습 곡선 ---------------- */
+/* ---------------- 02절 — 학습 곡선 ---------------- */
 function renderTrain(){
   const svg = document.getElementById('chart-train');
-  const W=900,H=260, padL=50, padR=16, padT=16, padB=34;
+  const W=900,H=190, padL=50, padR=16, padT=14, padB=30;
   const tl = DATA.train_loss, vl = DATA.val_loss, n = tl.length;
   const all = [...tl, ...vl];
   const x = scaleLinear(0, n-1, padL, W-padR);
   const y = scaleLog(Math.min(...all)*0.9, Math.max(...all)*1.1, H-padB, padT);
   el('line',{class:'axis-line', x1:padL, y1:H-padB, x2:W-padR, y2:H-padB}, svg);
-  [0.02,0.05,0.1,0.2].forEach(v=>{
+  [0.15,0.3,0.5,1].forEach(v=>{
     el('line',{class:'grid-line', x1:padL, x2:W-padR, y1:y(v), y2:y(v)}, svg);
     el('text',{class:'tick', x:padL-8, y:y(v)+4, 'text-anchor':'end'}, svg).textContent = v;
   });
   [0,10,20,30,40,49].forEach(i=>{
-    el('text',{class:'tick', x:x(i), y:H-padB+18, 'text-anchor':'middle'}, svg).textContent = 'ep'+i;
+    el('text',{class:'tick', x:x(i), y:H-padB+17, 'text-anchor':'middle'}, svg).textContent = 'ep'+i;
   });
-  const be = DATA.best_epoch;
-  el('line',{x1:x(be), x2:x(be), y1:padT, y2:H-padB, stroke:'var(--ink-muted)', 'stroke-width':1, 'stroke-dasharray':'3,3'}, svg);
-  el('text',{class:'tick', x:x(be)-6, y:padT+10, 'text-anchor':'end'}, svg).textContent = 'best='+be;
   function line(arr,color,name){
-    const pts = arr.map((v,i)=>`${x(i)},${y(v)}`).join(' ');
-    el('polyline',{points:pts, fill:'none', stroke:color, 'stroke-width':2}, svg);
+    el('polyline',{points:arr.map((v,i)=>`${x(i)},${y(v)}`).join(' '), fill:'none', stroke:color, 'stroke-width':2}, svg);
     arr.forEach((v,i)=>{
       if(i%3!==0) return;
       const hit = el('circle',{cx:x(i), cy:y(v), r:6, fill:'transparent'}, svg);
@@ -558,6 +440,5 @@ function renderTrain(){
 
 renderCompare();
 renderScores();
-renderCurves();
 renderTrain();
 </script>
