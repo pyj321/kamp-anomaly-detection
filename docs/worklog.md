@@ -3,7 +3,7 @@
 한 일 / 막힌 것 / 다음 할 일. 날짜 대신 진행 단계 순으로 남긴다.
 
 ## 데이터 확인·적재 준비
-- 한 일: 데이터 확인(로트 1,419개=43×33일, 36행/로트, 이상 111개=7.82%, 라벨↔센서 전수 대조 일치) → 1순위 진행 결정(D-004~D-006). `load.py`에 시간 파싱(`parse_ampm_datetime`)·라벨 붙이기(`read_error_lot_list`, `attach_labels`) 추가, `run_experiment.py`에 날짜 단위 분할(`split_by_date`)·로트별 윈도(`to_windows`)·로트 집계(`aggregate_to_lot`) 추가, `configs/dataset.yaml` 채움, `quality.py`에 로트 단위 라벨 요약 추가. `make load-nodb`·`make quality` 정상 실행, 준비 구역 테스트 전부 통과. 가이드북 요약 → `00_data_check.md`
+- 한 일: 데이터 확인(로트 1,419개=43×33일, 36행/로트, 이상 111개=7.82%, 라벨↔센서 전수 대조 일치) → 1순위 진행 결정(D-004~D-006). `load.py`에 시간 파싱(`parse_ampm_datetime`)·라벨 붙이기(`read_error_lot_list`, `attach_labels`) 추가, `run_experiment.py`에 날짜 단위 분할(`split_by_date`)·로트별 윈도(`to_windows`)·로트 집계(`aggregate_to_lot`) 추가, `configs/dataset.yaml` 채움, `quality.py`에 로트 단위 라벨 요약 추가. `make load-nodb`·`make quality` 정상 실행, 기존 테스트 전부 통과. 가이드북 요약 → `00_data_check.md`
 - 막힌 것: 없음
 - 다음: `split.py`·`windows.py`부터 핵심 구현
 
