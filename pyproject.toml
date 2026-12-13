@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "kamp-ad"
 version = "0.1.0"
-description = "KAMP 제조 설비 센서 이상탐지 (개인 학습 프로젝트)"
+description = "KAMP 제조 설비 센서 이상탐지 (개인 프로젝트)"
 requires-python = ">=3.10"
 dependencies = [
     "numpy>=1.26",
